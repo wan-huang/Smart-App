@@ -38,6 +38,33 @@ a:focus-visible{outline:3px solid #00777b;outline-offset:4px}
 .error{color:#8a1f1f;background:#fff1ef;padding:12px;border-radius:10px;margin-top:12px}
 footer{color:var(--muted);font-size:13px;margin-top:24px}
 @media(max-width:540px){main{padding:18px 12px}.card{padding:16px}.identity dl,.grid{grid-template-columns:1fr}}
+
+button{font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--teal);color:var(--teal);background:white;padding:10px 15px;border-radius:9px}
+button.primary{color:white;background:var(--teal)}
+button:disabled{opacity:.55;cursor:not-allowed}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #00777b;outline-offset:3px}
+.summary-section{padding:15px 0;border-top:1px solid var(--line)}
+.summary-section ul{margin:8px 0 0;padding-left:22px}
+.summary-section li{margin:5px 0;overflow-wrap:anywhere}
+.summary-section h3{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.summary-section .count{font-size:13px;font-weight:400;color:var(--muted)}
+.summary-actions{display:flex;flex-wrap:wrap;gap:10px;margin:15px 0}
+.share-panel{padding:18px;background:#edf5f3;border:1px solid var(--line);border-radius:13px;margin-top:16px}
+.share-panel label{display:flex;align-items:flex-start;gap:9px;margin:12px 0}
+.share-panel input[type=checkbox]{margin-top:5px;accent-color:var(--teal)}
+#share-link{width:100%;min-height:76px;resize:vertical;font:14px/1.5 monospace;margin-top:10px;padding:9px;border:1px solid var(--line);border-radius:8px}
+#share-qr{background:white;padding:12px;width:max-content;max-width:100%;border-radius:8px;margin:12px 0}
+#share-qr img,#share-qr canvas{max-width:100%;height:auto}
+#bundle-preview{max-height:300px;overflow:auto;font:12px/1.45 monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f4;padding:12px;border-radius:8px}
+details summary{cursor:pointer;color:var(--teal);font-weight:600}
+@media print{
+  body{background:white;color:black;font-size:11pt}
+  main{max-width:none;padding:0}
+  .tag,.links,#recent-results,#summary-controls,#summary-actions,.share-panel,#summary-status,#bundle-details,footer{display:none!important}
+  .card{border:0;padding:0;margin-bottom:16px}
+  .summary-section{break-inside:avoid}
+}
+
 </style>
 </head>
 <body>
@@ -56,7 +83,7 @@ footer{color:var(--muted);font-size:13px;margin-top:24px}
 <dl><div><dt>Gender (recorded)</dt><dd id="gender"></dd></div><div><dt>Birth date</dt><dd id="birth-date"></dd></div><div><dt>Age</dt><dd id="age"></dd></div></dl>
 <div class="links"><a href="./" id="sign-out">Sign out</a></div>
 </section>
-<section class="card" aria-labelledby="results-heading">
+<section class="card" id="recent-results" aria-labelledby="results-heading">
 <div class="section-head"><h2 id="results-heading">Recent results</h2><p class="muted">Latest available measurements from your FHIR record.</p></div>
 <p id="results-status" class="notice" role="status">Loading observations…</p>
 <p id="results-error" class="error" role="alert" hidden></p>
@@ -67,9 +94,42 @@ footer{color:var(--muted);font-size:13px;margin-top:24px}
 <article class="result"><h3>LDL</h3><p class="value" id="ldl-value">Not recorded</p><p class="date" id="ldl-date"></p></article>
 </div>
 </section>
+
+<section class="card" id="patient-summary" aria-labelledby="summary-heading">
+<div class="section-head"><h2 id="summary-heading">My patient summary</h2><p class="muted">Review a selected snapshot of your clinical records and decide what to share.</p></div>
+<div id="summary-controls" class="summary-actions"><button id="load-summary" class="primary" type="button">Load patient summary</button></div>
+<p id="summary-status" class="notice" role="status" hidden></p>
+<div id="summary-content" hidden>
+<p class="muted">Up to 20 recent matching records per section. A missing record does not establish absence of a condition, allergy or prescription.</p>
+<div class="summary-section" id="section-Condition"><h3>Health conditions<span class="count" id="count-Condition"></span></h3><ul id="list-Condition"></ul></div>
+<div class="summary-section" id="section-AllergyIntolerance"><h3>Allergies and intolerances<span class="count" id="count-AllergyIntolerance"></span></h3><ul id="list-AllergyIntolerance"></ul></div>
+<div class="summary-section" id="section-MedicationRequest"><h3>Medication prescriptions<span class="count" id="count-MedicationRequest"></span></h3><ul id="list-MedicationRequest"></ul></div>
+<div class="summary-section" id="section-Immunization"><h3>Immunizations<span class="count" id="count-Immunization"></span></h3><ul id="list-Immunization"></ul></div>
+<div class="summary-section" id="section-Observation"><h3>Diagnostic results and measurements<span class="count" id="count-Observation"></span></h3><ul id="list-Observation"></ul></div>
+<div id="summary-exports" hidden>
+<div id="summary-actions" class="summary-actions">
+<button id="print-summary" type="button">Print / Save PDF</button>
+<button id="download-bundle" type="button">Download FHIR JSON</button>
+</div>
+<details id="bundle-details"><summary>Review exact FHIR document before sharing</summary><pre id="bundle-preview"></pre></details>
+<div class="share-panel"><h3>Share via SMART Health Link</h3>
+<p class="muted">Educational demo only. The encrypted document will be uploaded to the public course demo host, api.vaxx.link. Anyone with the generated link can access it through a compatible viewer. Expiry, revocation and passcode controls are not implemented here.</p>
+<label for="share-consent"><input id="share-consent" type="checkbox"/> <span>I confirm this is fictional sandbox data and want to upload this selected document to the demo host.</span></label>
+<button id="create-link" class="primary" type="button" disabled>Create health link</button>
+<p id="share-status" role="status"></p>
+<div id="share-output" hidden>
+<div id="share-qr" aria-label="Scannable QR code"></div>
+<label for="share-link">Viewer link</label><textarea id="share-link" readonly></textarea>
+<div class="summary-actions"><button id="copy-link" type="button">Copy link</button><a id="open-viewer" href="#" target="_blank" rel="noopener noreferrer">Open viewer</a></div>
+</div></div>
+</div>
+</div></section>
+
 </div>
 <footer>HealthLens is an educational prototype. Synthetic sandbox data only. Not for clinical decisions.</footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="./sharing.js"></script>
 <script>
 "use strict";
 function hasCode(concept,code){
@@ -196,7 +256,10 @@ if(typeof FHIR==="undefined"){
 FHIR.oauth2.ready().then(async client=>{
   try{
     const patient=await client.patient.read();
+    if(patient.id!==client.patient.id)throw new Error("Patient context mismatch");
     showPatient(patient);
+    if(typeof HealthLensSharing!=="undefined")HealthLensSharing.initialize(client,patient);
+    else {node("summary-status").hidden=false;node("summary-status").textContent="Summary module could not load. Please refresh.";node("load-summary").disabled=true;}
     node("auth-loading").hidden=true;
     await loadResults(client);
   }catch(error){
@@ -217,9 +280,14 @@ FHIR.oauth2.ready().then(async client=>{
 // Clear the local app session; this is not a global identity-provider logout.
 node("sign-out").addEventListener("click",event=>{
   event.preventDefault();
+  if(typeof HealthLensSharing!=="undefined")HealthLensSharing.reset();
+  node("record").hidden=true;
   sessionStorage.clear();
   location.href="./";
 });
+// A browser back/forward cache must not restore a previous patient view.
+window.addEventListener("pagehide",()=>{ node("record").hidden=true; });
+window.addEventListener("pageshow",event=>{if(event.persisted)location.reload();});
 </script>
 </body>
 </html>
