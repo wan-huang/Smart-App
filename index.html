@@ -193,9 +193,9 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--teal);flex:none}
 <footer>HealthLens is an educational prototype. Synthetic sandbox data only. Not for clinical decisions.</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-<script src="./data.js"></script>
-<script src="./sharing.js"></script>
-<script src="./journey.js"></script>
+<script src="./data.js?v=20261223b"></script>
+<script src="./sharing.js?v=20261223b"></script>
+<script src="./journey.js?v=20261223b"></script>
 <script>
 "use strict";
 function hasCode(concept,code){
@@ -281,6 +281,7 @@ function showResult(id,result){
 }
 // The authorized client adds the token. flat unwraps bundles and pageLimit:0 follows all pages.
 async function loadResults(data){
+  let clinicalRows=null;
   try{
     const {rows:observations,retrievedAt}=await data.search("Observation",{codes:HealthLensData.OVERVIEW});
     showResult("height",simpleResult(latest(observations,"8302-2")));
@@ -293,14 +294,16 @@ async function loadResults(data){
     node("results-status").hidden=observations.length>0;
     if(!observations.length)node("results-status").textContent="No matching observations were returned for this patient.";
     node("results-fetched").textContent="Retrieved: "+new Date(retrievedAt).toLocaleString();
-    HealthLensJourney.showClinical(observations);
+    clinicalRows=observations;
   }catch(error){
     node("results-status").hidden=true;
     node("results-grid").hidden=true;
     node("results-error").hidden=false;
     node("results-error").textContent="Unable to retrieve results. Sign out and sign in again to approve observation access, or try again later.";
-    HealthLensJourney.showClinical(null);
+    node("results-fetched").textContent="";
   }
+  // A rendering problem in the optional diary must not hide successfully retrieved results.
+  try{HealthLensJourney.showClinical(clinicalRows);}catch{node("journey-clinical").textContent="Unable to display clinical glucose results."; }
 }
 let dataSession=null;
 function openView(view){
