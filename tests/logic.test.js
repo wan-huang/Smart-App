@@ -96,6 +96,8 @@ const json=v=>JSON.parse(JSON.stringify(v));
   assert(el("summary-status").textContent.includes("Some sections could not be loaded"));
   assert(el("prepare-summary").disabled);
   const diary=evaluate("HealthLensJourney");
+  diary.initialize(p);diary.showClinical(one.rows);
+  assert(el("journey-clinical").textContent.includes("Clinical measurements keep their original units"));
   const glucose=diary.buildBundle(p,"glucose",[{id:"entry1",time:"2026-12-20T08:00:00Z",value:5.3,context:"Fasting",note:"Synthetic"}]);
   const g=json(glucose);assert.equal(g.type,"collection");
   assert.equal(g.entry[1].resource.code.coding[0].code,"14743-9");
