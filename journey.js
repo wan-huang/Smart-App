@@ -45,7 +45,13 @@ const HealthLensJourney=(()=>{
       const glucose=clinical.filter(o=>HealthLensData.hasCode(o.code,HealthLensData.GLUCOSE)).sort((a,b)=>Date.parse(b.effectiveDateTime||b.issued||0)-Date.parse(a.effectiveDateTime||a.issued||0)).slice(0,5);
       if(!glucose.length)node("p","No matching clinical glucose observations were returned.",box);
       else{
-        const ul=node("ul",null,box);glucose.forEach(o=>node("li",HealthLensSharing.recordLabel(o),ul));
+        const ul=node("ul",null,box);glucose.forEach(o=>{
+          const name=o.code?.text||o.code?.coding?.find(c=>c.display)?.display||"Glucose";
+          const q=o.valueQuantity;
+          const value=Number.isFinite(q?.value)?(q.comparator||"")+q.value+" "+(q.unit||q.code||"(unit not recorded)"):"Value not recorded";
+          const date=String(o.effectiveDateTime||o.issued||"").slice(0,10);
+          node("li",[name,value,o.status,date].filter(Boolean).join(" · "),ul);
+        });
       }
       node("p","Clinical measurements keep their original units and methods. The home diary is displayed separately in mmol/L.",box).className="muted";
     }
