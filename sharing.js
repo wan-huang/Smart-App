@@ -51,7 +51,7 @@ function recordLabel(r){
   if(r.resourceType==="Immunization")title=codeText(r.vaccineCode);
   if(r.resourceType==="Observation"){
     value=quantityLabel(r.valueQuantity)||codeText(r.valueCodeableConcept)||r.valueString||"";
-    if(!value&&r.component?.length)value=r.component.map(c=>(codeText(c.code)||"Component")+": "+(quantityLabel(c.valueQuantity)||codeText(c.valueCodeableConcept)||c.valueString||"Not recorded")).join("; ");
+    if(r.component?.length)value=[value,...r.component.map(c=>(codeText(c.code)||"Component")+": "+(quantityLabel(c.valueQuantity)||codeText(c.valueCodeableConcept)||c.valueString||"Not recorded"))].filter(Boolean).join("; ");
     if(!value)value="Value not recorded";
   }
   const status=r.status||codeText(r.clinicalStatus)||codeText(r.verificationStatus);
@@ -112,7 +112,7 @@ function documentBundle(patient,sections,base,uuid,now){
     const entries=s.rows.map(r=>({reference:refs.get(r.resourceType+"/"+r.id)}));
     const empty="No matching records returned; absence is not confirmed.";
     const items=s.rows.map(r=>"<li>"+xmlText(recordLabel(r))+"</li>").join("");
-    const description=s.total>s.rows.length?"<p>Showing "+s.rows.length+" of "+s.total+" matching records.</p>":"";
+    const description=s.total>s.rows.length?"<p>Selected "+s.rows.length+" of "+s.total+" matching records.</p>":"";
     const text={status:"generated",div:'<div xmlns="http://www.w3.org/1999/xhtml">'+(items?description+"<ul>"+items+"</ul>":"<p>"+xmlText(empty)+"</p>")+"</div>"};
     return {title:s.title,code:coding(s.code,s.title),text,...(entries.length?{entry:entries}:{emptyReason:{coding:[{system:"http://terminology.hl7.org/CodeSystem/list-empty-reason",code:"unavailable",display:"Unavailable"}],text:empty}})};
   });
@@ -147,64 +147,125 @@ function reset(){
   clearOutput();
   el("summary-content").hidden=true;
   el("summary-exports").hidden=true;
+  el("selected-preview").textContent="";
+  el("prepare-summary").disabled=true;
+  el("selection-count").textContent="0 selected";
   el("bundle-preview").textContent="";
   el("summary-status").hidden=true;
   el("load-summary").disabled=false;
   for(const s of specs){el("list-"+s.type).textContent="";el("count-"+s.type).textContent="";}
 }
-function initialize(client,patient){
+function initialize(data,patient,onRefresh){
   reset();
-  state={client,patient,base:client.state?.serverUrl||"",bundle:null,busy:false};
+  state={data,patient,base:data.base,bundle:null,busy:false,sections:[],selected:new Set(),loaded:false,onRefresh};
+  el("load-summary").textContent="Load patient summary";
 }
 function showStatus(message){
   el("summary-status").hidden=false;
   el("summary-status").textContent=message;
 }
+const keyOf=r=>r.resourceType+"/"+r.id;
+function invalidateReview(){
+  if(!state)return;
+  state.bundle=null;
+  revision++;
+  clearOutput();
+  el("summary-exports").hidden=true;
+  el("bundle-preview").textContent="";
+  el("selected-preview").textContent="";
+  el("share-status").textContent="";
+  el("selection-count").textContent=state.selected.size+" selected";
+  el("prepare-summary").disabled=state.busy||!state.selected.size||state.sections.some(s=>s.error);
+}
 function renderSection(s){
   const list=el("list-"+s.type);
   list.textContent="";
-  el("count-"+s.type).textContent=s.error?"Unavailable":s.rows.length+" of "+s.total;
-  const lines=s.error?["Could not retrieve this section."]:s.rows.length?s.rows.map(recordLabel):["No matching records returned."];
-  for(const line of lines){const li=document.createElement("li");li.textContent=line;list.append(li);}
+  list.className="choice-list";
+  el("count-"+s.type).textContent=s.error?"Unavailable":s.rows.length+" of "+s.total+" available";
+  if(s.error||!s.rows.length){
+    const li=document.createElement("li");
+    li.textContent=s.error?"Could not retrieve this section.":"No matching records returned; absence is not confirmed.";
+    list.append(li);
+    return;
+  }
+  for(const row of s.rows){
+    const li=document.createElement("li"),label=document.createElement("label");
+    const input=document.createElement("input");input.type="checkbox";input.checked=state.selected.has(keyOf(row));
+    input.disabled=state.busy;
+    input.addEventListener("change",()=>{
+      if(!state||state.busy)return;
+      if(input.checked)state.selected.add(keyOf(row));else state.selected.delete(keyOf(row));
+      invalidateReview();
+    });
+    const span=document.createElement("span");span.textContent=recordLabel(row);
+    label.append(input,span);li.append(label);list.append(li);
+  }
 }
-// Request the authorized patient's five summary sections; retain a distinct error state.
+function setSelectionDisabled(disabled){
+  document.querySelectorAll("#summary-content .choice-list input").forEach(input=>input.disabled=disabled);
+  el("prepare-summary").disabled=disabled||!state?.selected.size||state?.sections.some(s=>s.error);
+  el("clear-selection").disabled=disabled;
+}
+// All successful requests use the same authorized session cache as the overview.
 async function loadSummary(){
   if(!state||state.busy)return;
-  const current=state,run=++revision;
-  current.bundle=null;
+  const current=state,refresh=current.loaded;
+  current.selected.clear();
+  invalidateReview();
+  const run=revision;
   current.busy=true;
-  clearOutput();
-  el("share-status").textContent="";
   el("summary-content").hidden=true;
-  el("summary-exports").hidden=true;
-  el("bundle-preview").textContent="";
   el("load-summary").disabled=true;
   showStatus("Loading clinical records…");
   try{
-    const id=current.client.patient.id;
-    if(!id||id!==current.patient.id||!sandboxAllowed(current.base))throw Error("Unsupported sandbox or patient context");
+    if(current.data.id!==current.patient.id||!sandboxAllowed(current.base))throw Error("Unsupported sandbox or patient context");
     const sections=await Promise.all(specs.map(async s=>{
       try{
-        const resources=await current.client.request(s.type+"?patient="+encodeURIComponent(id),{flat:true,pageLimit:0});
-        return {...s,...sectionRows(resources,s.type,id)};
+        const {rows}=await current.data.search(s.type,{refresh});
+        return {...s,...sectionRows(rows,s.type,current.data.id)};
       }catch(error){return {...s,total:0,rows:[],error:true};}
     }));
     if(run!==revision||state!==current)return;
+    current.sections=sections;
+    current.loaded=true;
+    current.busy=false;
     sections.forEach(renderSection);
     el("summary-content").hidden=false;
+    setSelectionDisabled(false);
+    const stamp=new Date().toLocaleString();
     if(sections.some(s=>s.error)){
-      showStatus("Some clinical information could not be loaded. Sharing and export are disabled until all sections are retrieved successfully. Sign out and sign in again if you have not approved the new permissions.");
+      showStatus("Some sections could not be loaded. Sharing is disabled until all requests succeed. Refresh to retry, or sign in again.");
       return;
     }
-    current.bundle=documentBundle(current.patient,sections,current.base,()=>crypto.randomUUID(),()=>new Date().toISOString());
-    el("bundle-preview").textContent=JSON.stringify(current.bundle,null,2);
-    el("summary-exports").hidden=false;
-    showStatus("Summary ready. This is a selected educational FHIR document, not a complete clinical record or validated IPS.");
+    showStatus("Retrieved "+stamp+". Select individual records to prepare a new summary.");
+    // Reuse the broader Observation result in the dashboard instead of a second request.
+    current.onRefresh?.();
   }catch(error){
-    if(run===revision)showStatus("Unable to prepare the summary from the course sandbox. Please sign in again or retry.");
+    if(run===revision)showStatus("Unable to load the summary from the course sandbox. Please sign in again or retry.");
   }finally{
     if(run===revision){current.busy=false;el("load-summary").disabled=false;el("load-summary").textContent="Refresh patient summary";}
   }
+}
+function prepareSelection(){
+  if(!state||state.busy||!state.selected.size||state.sections.some(s=>s.error))return;
+  invalidateReview();
+  const sections=state.sections.map(s=>({...s,rows:s.rows.filter(r=>state.selected.has(keyOf(r)))})).filter(s=>s.rows.length);
+  state.bundle=documentBundle(state.patient,sections,state.base,()=>crypto.randomUUID(),()=>new Date().toISOString());
+  const preview=el("selected-preview");
+  function add(tag,text,parent=preview){const element=document.createElement(tag);element.textContent=text;parent.append(element);return element;}
+  const p=state.patient;
+  const n=p.name?.find(n=>n.use==="official")||p.name?.[0];
+  add("h3","Your reviewed patient summary");
+  add("p",(n?.text||[...(n?.given||[]),n?.family].filter(Boolean).join(" ")||"Name not recorded")+" · Birth date: "+(p.birthDate||"Not recorded")+" · Gender: "+(p.gender||"Not recorded"));
+  add("p","Prepared: "+new Date(state.bundle.timestamp).toLocaleString());
+  for(const section of sections){
+    add("h4",section.title+" ("+section.rows.length+" selected)");
+    const ul=add("ul","");section.rows.forEach(r=>add("li",recordLabel(r),ul));
+  }
+  add("p","Only the selected clinical resources and basic patient identity are included. Review the exact JSON below for additional fields in those resources. Not a complete clinical record or validated IPS.");
+  el("bundle-preview").textContent=JSON.stringify(state.bundle,null,2);
+  el("summary-exports").hidden=false;
+  preview.scrollIntoView({behavior:"smooth",block:"start"});
 }
 // Download locally. The print control opens the browser's Save as PDF dialog.
 function downloadBundle(){
@@ -222,6 +283,7 @@ async function createHealthLink(){
   clearOutput();
   el("share-consent").disabled=true;
   el("load-summary").disabled=true;
+  setSelectionDisabled(true);
   const status=el("share-status");
   try{
     status.textContent="Encrypting the reviewed summary…";
@@ -260,17 +322,24 @@ async function createHealthLink(){
       el("share-consent").disabled=false;
       el("load-summary").disabled=false;
       el("create-link").disabled=!el("share-consent").checked;
+      setSelectionDisabled(false);
     }
   }
 }
 el("load-summary").addEventListener("click",loadSummary);
 el("download-bundle").addEventListener("click",downloadBundle);
-el("print-summary").addEventListener("click",()=>{if(state?.bundle&&!state.busy)window.print();});
+function print(mode){document.body.dataset.print=mode;try{window.print();}finally{delete document.body.dataset.print;}}
+el("print-summary").addEventListener("click",()=>{if(state?.bundle&&!state.busy)print("summary");});
+el("prepare-summary").addEventListener("click",prepareSelection);
+el("clear-selection").addEventListener("click",()=>{
+  if(!state||state.busy)return;
+  state.selected.clear();state.sections.forEach(renderSection);invalidateReview();
+});
 el("share-consent").addEventListener("change",()=>{el("create-link").disabled=!el("share-consent").checked||!state?.bundle||state.busy;});
 el("create-link").addEventListener("click",createHealthLink);
 el("copy-link").addEventListener("click",async()=>{
   try{await navigator.clipboard.writeText(el("share-link").value);el("share-status").textContent="Viewer link copied.";}
   catch{el("share-link").select();el("share-status").textContent="Select and copy the link manually.";}
 });
-return {initialize,reset};
+return {initialize,reset,documentBundle,recordLabel,print};
 })();

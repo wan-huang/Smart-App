@@ -1,0 +1,236 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "healthlens-wh-2026-river",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://wan-huang.github.io/Smart-App/synthetic",
+              "code": "healthlens-fall-2026-demo"
+            }
+          ]
+        },
+        "active": true,
+        "name": [
+          {
+            "use": "official",
+            "family": "HealthLensDemo",
+            "given": [
+              "River"
+            ]
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1988-09-18"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "healthlens-wh-2026-river-condition",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://wan-huang.github.io/Smart-App/synthetic",
+              "code": "healthlens-fall-2026-demo"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active",
+              "display": "Active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed",
+              "display": "Confirmed"
+            }
+          ]
+        },
+        "code": {
+          "text": "Urinary urgency (fictional scenario)"
+        },
+        "subject": {
+          "reference": "Patient/healthlens-wh-2026-river"
+        },
+        "onsetDateTime": "2026-11-15"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "healthlens-wh-2026-river-height",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://wan-huang.github.io/Smart-App/synthetic",
+              "code": "healthlens-fall-2026-demo"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs",
+                "display": "Vital Signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8302-2",
+              "display": "Body height"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/healthlens-wh-2026-river"
+        },
+        "effectiveDateTime": "2026-12-12",
+        "valueQuantity": {
+          "value": 170,
+          "unit": "cm",
+          "system": "http://unitsofmeasure.org",
+          "code": "cm"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "healthlens-wh-2026-river-bp",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://wan-huang.github.io/Smart-App/synthetic",
+              "code": "healthlens-fall-2026-demo"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs",
+                "display": "Vital Signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "85354-9",
+              "display": "Blood pressure panel"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/healthlens-wh-2026-river"
+        },
+        "effectiveDateTime": "2026-12-12T10:00:00-07:00",
+        "component": [
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "8480-6",
+                  "display": "Systolic blood pressure"
+                }
+              ]
+            },
+            "valueQuantity": {
+              "value": 116,
+              "unit": "mm[Hg]",
+              "system": "http://unitsofmeasure.org",
+              "code": "mm[Hg]"
+            }
+          },
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "8462-4",
+                  "display": "Diastolic blood pressure"
+                }
+              ]
+            },
+            "valueQuantity": {
+              "value": 74,
+              "unit": "mm[Hg]",
+              "system": "http://unitsofmeasure.org",
+              "code": "mm[Hg]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "healthlens-wh-2026-river-ldl",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://wan-huang.github.io/Smart-App/synthetic",
+              "code": "healthlens-fall-2026-demo"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "13457-7",
+              "display": "Calculated LDL cholesterol"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/healthlens-wh-2026-river"
+        },
+        "effectiveDateTime": "2026-12-12",
+        "valueQuantity": {
+          "value": 93,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/dL"
+        }
+      }
+    }
+  ]
+}

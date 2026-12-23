@@ -1,0 +1,461 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "healthlens-wh-2026-maple",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://wan-huang.github.io/Smart-App/synthetic",
+              "code": "healthlens-fall-2026-demo"
+            }
+          ]
+        },
+        "active": true,
+        "name": [
+          {
+            "use": "official",
+            "family": "HealthLensDemo",
+            "given": [
+              "Maple"
+            ]
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1995-04-10"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "healthlens-wh-2026-maple-condition",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://wan-huang.github.io/Smart-App/synthetic",
+              "code": "healthlens-fall-2026-demo"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active",
+              "display": "Active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed",
+              "display": "Confirmed"
+            }
+          ]
+        },
+        "code": {
+          "text": "Gestational diabetes (fictional scenario)"
+        },
+        "subject": {
+          "reference": "Patient/healthlens-wh-2026-maple"
+        },
+        "onsetDateTime": "2026-11-15"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "healthlens-wh-2026-maple-height",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://wan-huang.github.io/Smart-App/synthetic",
+              "code": "healthlens-fall-2026-demo"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs",
+                "display": "Vital Signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8302-2",
+              "display": "Body height"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/healthlens-wh-2026-maple"
+        },
+        "effectiveDateTime": "2026-12-12",
+        "valueQuantity": {
+          "value": 165,
+          "unit": "cm",
+          "system": "http://unitsofmeasure.org",
+          "code": "cm"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "healthlens-wh-2026-maple-bp",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://wan-huang.github.io/Smart-App/synthetic",
+              "code": "healthlens-fall-2026-demo"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs",
+                "display": "Vital Signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "85354-9",
+              "display": "Blood pressure panel"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/healthlens-wh-2026-maple"
+        },
+        "effectiveDateTime": "2026-12-12T10:00:00-07:00",
+        "component": [
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "8480-6",
+                  "display": "Systolic blood pressure"
+                }
+              ]
+            },
+            "valueQuantity": {
+              "value": 116,
+              "unit": "mm[Hg]",
+              "system": "http://unitsofmeasure.org",
+              "code": "mm[Hg]"
+            }
+          },
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "8462-4",
+                  "display": "Diastolic blood pressure"
+                }
+              ]
+            },
+            "valueQuantity": {
+              "value": 74,
+              "unit": "mm[Hg]",
+              "system": "http://unitsofmeasure.org",
+              "code": "mm[Hg]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "healthlens-wh-2026-maple-ldl",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://wan-huang.github.io/Smart-App/synthetic",
+              "code": "healthlens-fall-2026-demo"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "18262-6",
+              "display": "LDL cholesterol by direct assay"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/healthlens-wh-2026-maple"
+        },
+        "effectiveDateTime": "2026-12-12",
+        "valueQuantity": {
+          "value": 85,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "healthlens-wh-2026-maple-hdl",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://wan-huang.github.io/Smart-App/synthetic",
+              "code": "healthlens-fall-2026-demo"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2085-9",
+              "display": "HDL cholesterol"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/healthlens-wh-2026-maple"
+        },
+        "effectiveDateTime": "2026-12-12",
+        "valueQuantity": {
+          "value": 62,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "healthlens-wh-2026-maple-glucose-0",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://wan-huang.github.io/Smart-App/synthetic",
+              "code": "healthlens-fall-2026-demo"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucose in serum or plasma"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/healthlens-wh-2026-maple"
+        },
+        "effectiveDateTime": "2026-12-10T08:00:00-07:00",
+        "valueQuantity": {
+          "value": 89,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "healthlens-wh-2026-maple-glucose-1",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://wan-huang.github.io/Smart-App/synthetic",
+              "code": "healthlens-fall-2026-demo"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucose in serum or plasma"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/healthlens-wh-2026-maple"
+        },
+        "effectiveDateTime": "2026-12-11T08:00:00-07:00",
+        "valueQuantity": {
+          "value": 98,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "healthlens-wh-2026-maple-glucose-2",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://wan-huang.github.io/Smart-App/synthetic",
+              "code": "healthlens-fall-2026-demo"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucose in serum or plasma"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/healthlens-wh-2026-maple"
+        },
+        "effectiveDateTime": "2026-12-12T08:00:00-07:00",
+        "valueQuantity": {
+          "value": 93,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "healthlens-wh-2026-maple-glucose-3",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://wan-huang.github.io/Smart-App/synthetic",
+              "code": "healthlens-fall-2026-demo"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucose in serum or plasma"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/healthlens-wh-2026-maple"
+        },
+        "effectiveDateTime": "2026-12-13T08:00:00-07:00",
+        "valueQuantity": {
+          "value": 104,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "mg/dL"
+        }
+      }
+    }
+  ]
+}

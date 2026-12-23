@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | SMART Patient App</title>
+  <title>Sign in | HealthLens</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
 </head>
 <body>
@@ -16,8 +16,7 @@
     // Patient standalone against the SMART Health IT R4 sandbox.
     // The sandbox reads the "/sim/..." segment and shows a patient login
     // because the launch type is patient-standalone (the 3 below).
-    // A different iss on the query string wins, so the SMART Launcher can
-    // still start this same page.
+    // Use the course sandbox; do not accept arbitrary issuer URLs.
     var launchOptions = [
       3, "", "", "AUTO",
       0, 0, 0,
@@ -42,7 +41,7 @@
       iss: sandboxIss
     }).catch(function (error) {
       document.querySelector("h1").textContent = "Could not start sign-in";
-      document.getElementById("error").textContent = error.message || String(error);
+      document.getElementById("error").textContent = 'The SMART sandbox could not be reached. Return to HealthLens and try again.';
     });
   </script>
 </body>

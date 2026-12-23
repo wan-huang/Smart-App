@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:#eff5f3;color:var(--ink);font:16px/1.55 system-ui,sans-serif}
-main{max-width:960px;margin:auto;padding:28px 22px 40px}
+main{max-width:1120px;margin:auto;padding:28px 22px 40px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:26px}
 .brand{display:flex;align-items:center;gap:12px}
 .mark{background:var(--teal);color:white;width:44px;height:44px;display:grid;place-items:center;border-radius:14px;font-size:22px;font-weight:700}
@@ -65,25 +65,66 @@ details summary{cursor:pointer;color:var(--teal);font-weight:600}
   .summary-section{break-inside:avoid}
 }
 
+/* Final HealthLens patient navigation and journal */
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}
+nav button{border:1px solid var(--line);border-radius:30px;padding:9px 15px;color:var(--muted)}
+nav button[aria-pressed=true]{background:var(--teal);color:white;border-color:var(--teal)}
+.welcome{background:linear-gradient(120deg,#e5f5ed,#fdf6e5);border-color:#cfe3d9;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center}
+.welcome h2{font-size:clamp(26px,4vw,40px);max-width:640px;line-height:1.16;margin:6px 0 12px}
+.welcome-art{font-size:68px;background:#fff9;border-radius:42% 58% 53% 47%;width:128px;height:128px;display:grid;place-items:center}
+.journeys{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+.journey-choice{text-align:left;display:flex;gap:15px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:18px;min-height:104px}
+.journey-choice[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--teal);border-color:var(--teal)}
+.journey-choice .emoji{font-size:34px;flex:none;border-radius:16px;padding:12px;background:#fff8}
+.glucose{background:#f9e9ee}.bladder{background:#e6f2fa}
+.journey-choice small{display:block;font-weight:400;color:var(--muted)}
+.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.field-grid label,.full-field{display:flex;flex-direction:column;gap:4px;font-weight:600}
+input:not([type=checkbox]),select,textarea{font:inherit;color:var(--ink);border:1px solid #afc8c4;background:white;padding:10px;border-radius:9px;min-width:0;width:100%}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--teal);flex:none}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}td{overflow-wrap:anywhere}
+.trend{display:flex;align-items:flex-end;gap:8px;height:152px;padding:10px 4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.trend-col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;min-width:46px;flex:1;height:100%;font-size:11px}
+.trend-bar{display:block;background:#2b9787;width:70%;min-height:2px;border-radius:5px 5px 0 0}
+.trend-label{white-space:nowrap;font-size:10px}.journey-source{margin:10px 0}
+.choice-list{list-style:none;padding-left:0!important}.choice-list label{display:flex;align-items:flex-start;gap:9px;padding:6px 0}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.select-all{display:inline-flex;gap:7px;align-items:center;font-size:13px}
+.selected-preview{background:#f7faf9;padding:16px;border:1px solid var(--line);border-radius:12px;margin:14px 0}
+.selected-preview ul{padding-left:22px}
+#selected-preview h3,#selected-preview h4{margin:10px 0 4px}
+.report-title{font-weight:700;font-size:20px}
+.inline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.mini{font-size:13px;padding:6px 10px}.danger-link{color:#8a1f1f}
+@media(max-width:640px){.welcome{grid-template-columns:1fr}.welcome-art{display:none}.journeys,.field-grid{grid-template-columns:1fr}nav button{font-size:14px}.trend-col{min-width:38px}}
+@media print{
+  body[data-print="summary"] #record>*:not(#patient-summary), body[data-print="journey"] #record>*:not(#health-journey),nav,header,#summary-content>p,#summary-content>.summary-section,#prepare-summary,#select-controls,#summary-status,#summary-controls,#summary-exports>.summary-actions,#bundle-details,.share-panel,#journey-controls,#journey-clinical,#journey-form,#journey-actions,#journey-status,.journey-choice,.remove-entry{display:none!important}
+  body[data-print="summary"] #patient-summary .section-head,body[data-print="journey"] #health-journey .section-head{display:none!important}
+  #selected-preview{border:0;padding:0;background:white}
+}
 </style>
 </head>
 <body>
 <main>
 <header><div class="brand"><span class="mark" aria-hidden="true">+</span><div><h1>HealthLens</h1><p class="subtitle">My Health Journey</p></div></div><span class="tag">Synthetic data · Education</span></header>
 <section class="card" id="signed-out" hidden>
-<h2>Your health record, in one place</h2>
+<h2>Making the time between appointments count.</h2>
 <p class="muted">Sign in as a synthetic patient to view your record from the SMART sandbox.</p>
 <div class="links"><a class="button" href="./launch.html">Sign in</a><a href="./health.html">Health check</a></div>
 </section>
 <p id="auth-loading" class="notice" role="status">Checking sign-in…</p>
 <p id="error" class="error" role="alert" hidden></p>
 <div id="record" hidden>
+<nav aria-label="HealthLens sections"><button type="button" data-view="overview" aria-pressed="true">Overview</button><button type="button" data-view="journey" aria-pressed="false">My health journey</button><button type="button" data-view="summary" aria-pressed="false">Share my record</button><a href="./" id="sign-out" style="margin-left:auto;align-self:center">Sign out</a></nav>
+<section class="card welcome" data-page="overview">
+<div><p class="subtitle">Your health, between appointments</p><h2>Small steps. A clearer picture of your health.</h2><p>Explore your clinical record, track what happens day to day, and prepare for your next appointment.</p><button class="primary" data-open="journey" type="button" style="margin-top:14px">Start my health journey</button></div><div class="welcome-art" aria-hidden="true">🌿</div>
+</section>
 <section class="card identity" aria-labelledby="identity-heading">
 <p class="subtitle">My record</p><h2 id="identity-heading"><span id="name"></span></h2>
 <dl><div><dt>Gender (recorded)</dt><dd id="gender"></dd></div><div><dt>Birth date</dt><dd id="birth-date"></dd></div><div><dt>Age</dt><dd id="age"></dd></div></dl>
-<div class="links"><a href="./" id="sign-out">Sign out</a></div>
+
 </section>
-<section class="card" id="recent-results" aria-labelledby="results-heading">
+<section class="card" id="recent-results" data-page="overview" aria-labelledby="results-heading">
 <div class="section-head"><h2 id="results-heading">Recent results</h2><p class="muted">Latest available measurements from your FHIR record.</p></div>
 <p id="results-status" class="notice" role="status">Loading observations…</p>
 <p id="results-error" class="error" role="alert" hidden></p>
@@ -91,27 +132,50 @@ details summary{cursor:pointer;color:var(--teal);font-weight:600}
 <article class="result"><h3>Height</h3><p class="value" id="height-value">Not recorded</p><p class="date" id="height-date"></p></article>
 <article class="result"><h3>Blood pressure</h3><p class="value" id="bp-value">Not recorded</p><p class="date" id="bp-date"></p></article>
 <article class="result"><h3>HDL</h3><p class="value" id="hdl-value">Not recorded</p><p class="date" id="hdl-date"></p></article>
-<article class="result"><h3>LDL</h3><p class="value" id="ldl-value">Not recorded</p><p class="date" id="ldl-date"></p></article>
-</div>
+<article class="result"><h3>LDL cholesterol</h3><p class="value" id="ldl-value">Not recorded</p><p class="date" id="ldl-date"></p></article>
+</div><p id="results-fetched" class="date"></p>
 </section>
 
-<section class="card" id="patient-summary" aria-labelledby="summary-heading">
-<div class="section-head"><h2 id="summary-heading">My patient summary</h2><p class="muted">Review a selected snapshot of your clinical records and decide what to share.</p></div>
+<section class="card" id="health-journey" data-page="journey" hidden aria-labelledby="journey-heading">
+<div class="section-head"><h2 id="journey-heading">My health journey</h2><p class="muted">Record what happens between appointments. Choose a diary that fits your needs; this is not a diagnosis or treatment recommendation.</p></div>
+<div id="journey-controls"><div class="journeys">
+<button type="button" class="journey-choice glucose" data-journey="glucose" aria-pressed="true"><span class="emoji" aria-hidden="true">🤰</span><span>Pregnancy &amp; blood glucose<small>Record home glucose and meal timing</small></span></button>
+<button type="button" class="journey-choice bladder" data-journey="bladder" aria-pressed="false"><span class="emoji" aria-hidden="true">💧</span><span>Bladder health<small>Record bathroom visits and symptoms</small></span></button>
+</div><p class="notice">Fictional entries only. Your diary stays in this tab and is cleared when you sign out or reload. Export before leaving.</p></div>
+<div id="journey-clinical" class="result journey-source" aria-live="polite"></div>
+<form id="journey-form">
+<h3>Add a diary entry</h3>
+<div id="journey-fields" class="field-grid"></div>
+<label class="full-field">Optional note (fictional)<textarea id="journey-note" maxlength="160" rows="2" placeholder="Context for my next appointment"></textarea></label>
+<div class="inline"><button class="primary" type="submit">Add to diary</button><button id="journey-example" type="button">Load fictional example entries</button></div>
+<p id="journey-status" role="status" class="muted"></p>
+</form>
+<div id="journey-report">
+<h3 id="report-name" class="report-title"></h3><p id="report-identity" class="muted"></p><p class="muted">Patient-entered, unverified information. Not a clinical interpretation.</p>
+<div id="journey-chart"></div><div id="journey-list" class="table-wrap"></div>
+</div>
+<div id="journey-actions" class="summary-actions"><button id="journey-print" type="button" disabled>Print / Save diary PDF</button><button id="journey-fhir" type="button" disabled>Download diary FHIR JSON</button></div>
+</section>
+
+<section class="card" id="patient-summary" data-page="summary" hidden aria-labelledby="summary-heading">
+<div class="section-head"><h2 id="summary-heading">My patient summary</h2><p class="muted">Choose individual clinical records, review the snapshot, then export or share it.</p></div>
 <div id="summary-controls" class="summary-actions"><button id="load-summary" class="primary" type="button">Load patient summary</button></div>
 <p id="summary-status" class="notice" role="status" hidden></p>
 <div id="summary-content" hidden>
-<p class="muted">Up to 20 recent matching records per section. A missing record does not establish absence of a condition, allergy or prescription.</p>
+<p class="muted">Up to 20 recent matching records per section; no records are selected automatically. Missing records do not establish absence. Diary reports are exported separately.</p>
 <div class="summary-section" id="section-Condition"><h3>Health conditions<span class="count" id="count-Condition"></span></h3><ul id="list-Condition"></ul></div>
 <div class="summary-section" id="section-AllergyIntolerance"><h3>Allergies and intolerances<span class="count" id="count-AllergyIntolerance"></span></h3><ul id="list-AllergyIntolerance"></ul></div>
 <div class="summary-section" id="section-MedicationRequest"><h3>Medication prescriptions<span class="count" id="count-MedicationRequest"></span></h3><ul id="list-MedicationRequest"></ul></div>
 <div class="summary-section" id="section-Immunization"><h3>Immunizations<span class="count" id="count-Immunization"></span></h3><ul id="list-Immunization"></ul></div>
 <div class="summary-section" id="section-Observation"><h3>Diagnostic results and measurements<span class="count" id="count-Observation"></span></h3><ul id="list-Observation"></ul></div>
+<div id="select-controls" class="summary-actions"><button class="primary" id="prepare-summary" type="button" disabled>Review selected information</button><button id="clear-selection" type="button">Clear selection</button><span id="selection-count" class="muted" aria-live="polite">0 selected</span></div>
 <div id="summary-exports" hidden>
+<div id="selected-preview" class="selected-preview"></div>
 <div id="summary-actions" class="summary-actions">
 <button id="print-summary" type="button">Print / Save PDF</button>
 <button id="download-bundle" type="button">Download FHIR JSON</button>
 </div>
-<details id="bundle-details"><summary>Review exact FHIR document before sharing</summary><pre id="bundle-preview"></pre></details>
+<details id="bundle-details"><summary>Review exact FHIR document (including all fields of selected resources)</summary><pre id="bundle-preview"></pre></details>
 <div class="share-panel"><h3>Share via SMART Health Link</h3>
 <p class="muted">Educational demo only. The encrypted document will be uploaded to the public course demo host, api.vaxx.link. Anyone with the generated link can access it through a compatible viewer. Expiry, revocation and passcode controls are not implemented here.</p>
 <label for="share-consent"><input id="share-consent" type="checkbox"/> <span>I confirm this is fictional sandbox data and want to upload this selected document to the demo host.</span></label>
@@ -129,17 +193,19 @@ details summary{cursor:pointer;color:var(--teal);font-weight:600}
 <footer>HealthLens is an educational prototype. Synthetic sandbox data only. Not for clinical decisions.</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="./data.js"></script>
 <script src="./sharing.js"></script>
+<script src="./journey.js"></script>
 <script>
 "use strict";
 function hasCode(concept,code){
   // Match the LOINC system and code, not the display text.
-  return (concept?.coding || []).some(c=>c.system==="http://loinc.org" && c.code===code);
+  return HealthLensData.hasCode(concept,code);
 }
 
 function dateOf(o){
   // Prefer measurement time, then release time.
-  return o?.effectiveDateTime || o?.issued || "";
+  return o?.effectiveDateTime || o?.effectivePeriod?.end || o?.effectivePeriod?.start || o?.issued || "";
 }
 
 function latest(observations,code){
@@ -159,7 +225,7 @@ function quantityText(q){
 
 function simpleResult(o){
   // Read valueQuantity and the measurement/release date.
-  return {value:quantityText(quantity(o?.valueQuantity)),date:dateOf(o)};
+  return {value:quantityText(quantity(o?.valueQuantity)),date:dateOf(o),status:o?.status};
 }
 
 function pressureResult(observations){
@@ -181,11 +247,6 @@ function pressureResult(observations){
   return {value:"Systolic: "+quantityText(s)+(dateOf(sys)?" ("+dateOf(sys).slice(0,10)+")":"")+"; Diastolic: "+quantityText(d)+(dateOf(dia)?" ("+dateOf(dia).slice(0,10)+")":""),date:""};
 }
 
-function usableObservations(resources){
-  // Do not display cancelled or entered-in-error results.
-  return resources.filter(o=>o?.resourceType==="Observation"&&!["entered-in-error","cancelled"].includes(o.status));
-}
-
 function formatName(patient){
   // FHIR names are a list; select the official name or first available name.
   const names=Array.isArray(patient.name)?patient.name:[];
@@ -203,12 +264,6 @@ function formatAge(birthDate){
   return age>=0?age+" years":"Not recorded";
 }
 
-function makeQuery(id){
-  // Filter by the authorized patient and specified LOINC codes.
-  const codes=["8302-2","85354-9","8480-6","8462-4","2085-9","13457-7"];
-  return "Observation?patient="+encodeURIComponent(id)+"&code="+encodeURIComponent(codes.map(c=>"http://loinc.org|"+c).join(","));
-}
-
 // Render as text, never interpret returned data as HTML.
 const node=id=>document.getElementById(id);
 function showPatient(patient){
@@ -222,28 +277,37 @@ function showPatient(patient){
 // Each result displays the recorded number, unit and date if supplied.
 function showResult(id,result){
   node(id+"-value").textContent=result.value;
-  node(id+"-date").textContent=result.date?"Recorded: "+result.date.slice(0,10):"";
+  node(id+"-date").textContent=[result.date?"Recorded: "+result.date.slice(0,10):"",result.method||"",result.status&&!["final","amended","corrected"].includes(result.status)?"Status: "+result.status:""].filter(Boolean).join(" · ");
 }
 // The authorized client adds the token. flat unwraps bundles and pageLimit:0 follows all pages.
-async function loadResults(client){
+async function loadResults(data){
   try{
-    if(!client.patient.id)throw new Error("No patient context");
-    const resources=await client.request(makeQuery(client.patient.id),{flat:true,pageLimit:0});
-    if(!Array.isArray(resources))throw new Error("Unexpected search response");
-    const observations=usableObservations(resources);
+    const {rows:observations,retrievedAt}=await data.search("Observation",{codes:HealthLensData.OVERVIEW});
     showResult("height",simpleResult(latest(observations,"8302-2")));
     showResult("bp",pressureResult(observations));
     showResult("hdl",simpleResult(latest(observations,"2085-9")));
-    showResult("ldl",simpleResult(latest(observations,"13457-7")));
+    const ldl=latest(observations,HealthLensData.LDL);
+    showResult("ldl",{...simpleResult(ldl),method:ldl?(hasCode(ldl.code,"18262-6")?"Direct assay":hasCode(ldl.code,"13457-7")?"Calculated":"Method not specified"):""});
     node("results-grid").hidden=false;
-    if(observations.length){node("results-status").hidden=true;}
-    else{node("results-status").textContent="This sandbox patient has no matching observations.";}
+    node("results-error").hidden=true;
+    node("results-status").hidden=observations.length>0;
+    if(!observations.length)node("results-status").textContent="No matching observations were returned for this patient.";
+    node("results-fetched").textContent="Retrieved: "+new Date(retrievedAt).toLocaleString();
+    HealthLensJourney.showClinical(observations);
   }catch(error){
     node("results-status").hidden=true;
+    node("results-grid").hidden=true;
     node("results-error").hidden=false;
     node("results-error").textContent="Unable to retrieve results. Sign out and sign in again to approve observation access, or try again later.";
+    HealthLensJourney.showClinical(null);
   }
 }
+let dataSession=null;
+function openView(view){
+  document.querySelectorAll("[data-page]").forEach(section=>section.hidden=section.dataset.page!==view);
+  document.querySelectorAll("[data-view]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.view===view)));
+}
+document.querySelectorAll("[data-view],[data-open]").forEach(button=>button.addEventListener("click",()=>openView(button.dataset.view||button.dataset.open)));
 // Preserve the SMART redirect and patient read workflow.
 const params=new URLSearchParams(location.search);
 const cameBackFromAuth=params.has("code")||params.has("error")||params.has("state");
@@ -255,14 +319,18 @@ if(typeof FHIR==="undefined"){
 }else{
 FHIR.oauth2.ready().then(async client=>{
   try{
-    const patient=await client.patient.read();
+    dataSession=HealthLensData.create(client);
+    const patient=await dataSession.patient();
     if(patient.id!==client.patient.id)throw new Error("Patient context mismatch");
     showPatient(patient);
-    if(typeof HealthLensSharing!=="undefined")HealthLensSharing.initialize(client,patient);
+    if(typeof HealthLensSharing!=="undefined")HealthLensSharing.initialize(dataSession,patient,()=>loadResults(dataSession));
     else {node("summary-status").hidden=false;node("summary-status").textContent="Summary module could not load. Please refresh.";node("load-summary").disabled=true;}
+    HealthLensJourney.initialize(patient);
     node("auth-loading").hidden=true;
-    await loadResults(client);
+    await loadResults(dataSession);
   }catch(error){
+    node("record").hidden=true;
+    dataSession?.clear();
     node("signed-out").hidden=false;
     node("error").hidden=false;
     node("error").textContent="Unable to retrieve the patient record. Please sign in again.";
@@ -281,6 +349,8 @@ FHIR.oauth2.ready().then(async client=>{
 node("sign-out").addEventListener("click",event=>{
   event.preventDefault();
   if(typeof HealthLensSharing!=="undefined")HealthLensSharing.reset();
+  if(typeof HealthLensJourney!=="undefined")HealthLensJourney.reset();
+  dataSession?.clear();
   node("record").hidden=true;
   sessionStorage.clear();
   location.href="./";
