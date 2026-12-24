@@ -1,10 +1,10 @@
 # HealthLens credential demonstration — rehearsal plan
 
-Target: 7:20, 10-minute hard maximum. Use Maple as the main scenario; River is a short optional second example. The reviewer can reproduce the app from the launch link and README. Narrate in your own words; this is a guide, not a script you must memorize.
+Target: 7:35, 10-minute hard maximum. Use Maple as the main scenario; River is a short optional second example. The reviewer can reproduce the app from the launch link and README. Narrate in your own words; this is a guide, not a script you must memorize.
 
 ## Before recording
 
-- [ ] Start from https://wan-huang.github.io/Smart-App/launch.html in a fresh browser tab. If you see the old page, reload without cache. Launch Maple, and use the explicit fresh-copy setup only if required.
+- [ ] Start from https://wan-huang.github.io/Smart-App/launch.html in a fresh browser tab. If you see the old page, reload without cache. Launch Maple. If missing or sign-in fails, open the recovery options, prepare a fresh Maple copy, confirm creation and launch. Verify the new assigned patient context via the normal SMART approval flow.
 - [ ] Confirm only Maple is selectable in the SMART login; choose Login and Approve.
 - [ ] Confirm identity, height, blood pressure, HDL and LDL, and clinical glucose results. Test a missing-data example with River (HDL is deliberately missing).
 - [ ] In Maple's glucose diary, load seven example entries and add one fictional reading with a meal context.
@@ -18,12 +18,18 @@ Target: 7:20, 10-minute hard maximum. Use Maple as the main scenario; River is a
 
 | Time | Screen/action | Requirements |
 |---|---|---|
-| 0:00–0:35 | HealthLens launcher: introduce patient-facing purpose. App bridges provider records and the patient's day-to-day experiences between appointments. Show Maple and River. | R1 |
-| 0:35–2:30 | Prioritize code walkthrough. In launch.html show launchOptions type 3, issuer, client ID, scopes, redirect URI, authorize(). Explain sandbox picker and approval, authorization code, PKCE/state, token exchange and patient context. In index.html show ready() and patient read; in data.js show patient-scoped GET/search, JSON Bundle entries, cache and reference checks. | R3, R2, R5 |
-| 2:30–3:15 | Live launch Maple → Login → Approve. Show actual patient identity and measurements. Explain unit/date, LDL method, and that absent results never imply zero. | R1, R2, R4 |
-| 3:15–4:35 | My health journey: show clinical glucose with original mg/dL, load fictional examples, add one home glucometer entry in mmol/L with meal timing, describe chart and table. In journey.js show observation mapping, subject/performer, patient-entered tag, in-memory session data (no clinical write-back). | R1, R2, R4, R5 |
-| 4:35–6:50 | Prepare appointment summary → Load → three-month suggestion → adjust selection → review. Show clinical and patient-entered sections, print/PDF and JSON options. In sharing.js show Composition documentBundle, selected resources and references; explain browser AES-GCM encryption, demo host stores ciphertext, link/QR contains locator and key, not the whole patient record. Confirm fictional data, create SHL, open viewer and confirm diary and clinical sections. | R2, R5, R6 |
-| 6:50–7:20 | Summarize original contributions: patient-led sharing, no duplicate data entry, no clinically verified claims. Mention synthetic only, missing data, no production expiry/revocation or validated IPS; optional River scenario. What you learned: SMART authorization connects the patient context to scoped FHIR data retrieval and standards-based sharing. | R1–R6 |
+| 0:00–0:50 | HealthLens launcher: introduce patient-facing purpose; show Maple and River. Briefly show the JSON fixture and patient reference, preflight check and recovery option. Explain shared sandbox resets, Python restoration vs optional browser transaction, and that setup is separate from SMART authorization. | R1, R2, R5 |
+| 0:50–2:45 | Prioritize code walkthrough. In launch.html show launchOptions type 3, issuer, client ID, scopes, redirect URI, authorize(). Explain sandbox picker and approval, authorization code, PKCE/state, token exchange and patient context. In index.html show ready() and patient read; in data.js show patient-scoped GET/search, JSON Bundle entries, cache and reference checks. | R3, R2, R5 |
+| 2:45–3:30 | Live launch Maple → Login → Approve. Show actual patient identity and measurements. Explain unit/date, LDL method, and that absent results never imply zero. | R1, R2, R4 |
+| 3:30–4:50 | My health journey: show clinical glucose with original mg/dL, load fictional examples, add one home glucometer entry in mmol/L with meal timing, describe chart and table. In journey.js show observation mapping, subject/performer, patient-entered tag, in-memory session data (no clinical write-back). | R1, R2, R4, R5 |
+| 4:50–7:05 | Prepare appointment summary → Load → three-month suggestion → adjust selection → review. Show clinical and patient-entered sections, print/PDF and JSON options. In sharing.js show Composition documentBundle, selected resources and references; explain browser AES-GCM encryption, demo host stores ciphertext, link/QR contains locator and key, not the whole patient record. Confirm fictional data, create SHL, open viewer and confirm diary and clinical sections. | R2, R5, R6 |
+| 7:05–7:35 | Summarize original contributions: patient-led sharing, no duplicate data entry, no clinically verified claims. Mention synthetic only, missing data, no production expiry/revocation or validated IPS; optional River scenario. What you learned: SMART authorization connects the patient context to scoped FHIR data retrieval and standards-based sharing. | R1–R6 |
+
+### Suggested explanation for the setup (20–30 seconds)
+
+“I created two fictional FHIR datasets, each with a Patient and related clinical resources. Because the shared sandbox can reset, HealthLens checks the fixture records before starting SMART. If they are missing or sign-in fails, I can explicitly create a fresh synthetic copy with a FHIR transaction. The server assigns IDs and resolves the patient references. Alternatively, the Python script restores our fixed IDs. This is only test-data setup; the clinical app itself still requires SMART authorization and reads the authenticated patient's data.”
+
+Show only the fixture and launcher recovery logic briefly, then prioritize the required authorize() / ready() walkthrough.
 
 ## Credential requirements checklist
 

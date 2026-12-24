@@ -26,7 +26,7 @@ HealthLens is a patient-facing SMART on FHIR educational app that bridges clinic
 6. Check the consent box confirming fictional data and approving the demo upload. Click **Create health link**, then **Open viewer** or scan the QR code. Confirm the selected sections are present. The encrypted snapshot is not updated automatically.
 7. Sign out to clear the session. Launch River to see the bladder diary and deliberately missing HDL. If the patient fixtures cannot be checked, **Use another synthetic patient** supports the original sandbox workflow. The [health check](https://wan-huang.github.io/Smart-App/health.html) verifies static hosting.
 
-If sign-in or clinical requests fail, restart from the launch URL and approve the requested access. If the external sharing service fails, use the local print and FHIR JSON exports; this does not verify successful SHL recipient rendering.
+If sign-in or clinical requests fail, start a fresh launch. If Maple or River still fails even though its records exist, open **Patient sign-in failed? Recovery options**, choose **Prepare fresh Maple copy** or **Prepare fresh River copy**, then confirm **Create fresh fictional copy & launch**. Alternatively, the signed-out error page offers **Prepare fresh demo copy** for a known scenario. This creates new tagged fictional records rather than changing the existing ones. The new patient ID restricts the SMART picker, and the callback verifies that the authorized patient matches it. Do not continue without a user. If the external sharing service fails, use the local print and FHIR JSON exports; this does not verify successful SHL recipient rendering.
 
 ### Reproducible synthetic scenarios
 
@@ -34,8 +34,8 @@ The [synthetic/](synthetic/) directory contains two hand-authored fictional FHIR
 
 | Patient to search for | Scenario | Expected examples |
 | --- | --- | --- |
-| Maple HealthLensDemo | Pregnancy / glucose | Clinical glucose, height, BP, HDL, direct LDL |
-| River HealthLensDemo | Bladder health | Urgency condition, height, BP, calculated LDL; HDL deliberately absent |
+| Maple HealthLensDemo | Pregnancy / glucose | 10 resources: Patient, Condition, 8 Observations (height, BP, HDL, direct LDL, four clinical glucose results) |
+| River HealthLensDemo | Bladder health | 5 resources: Patient, Condition, 3 Observations (height, BP, calculated LDL); HDL deliberately absent |
 
 The fixtures have deterministic IDs and a HealthLens ownership tag. The standalone restoration script is **not part of application authorization**. It targets the public synthetic R4 sandbox only, defaults to a dry run, checks IDs and tags before writes, creates missing records and verifies them, and never intentionally updates or deletes existing resources. For deleted records (HTTP 410), the script verifies the owned prior version and the deletion version before conditional restoration. On December 24, 2026, Maple and River (15 total resources) were restored and verified on the live sandbox. No existing active records were updated.
 
@@ -46,7 +46,24 @@ python3 synthetic/seed.py          # inspect without network or writes
 python3 synthetic/seed.py --apply  # explicitly restore missing fictional records
 ```
 
-The launch page checks the fixed fixtures before starting SMART. If the sandbox has reset, the optional browser setup creates a **fresh fictional scenario copy** through a FHIR transaction of POST requests to the public R4 endpoint. The server assigns IDs and resolves the references within the transaction. The app checks the returned IDs and resources before starting a patient-specific standalone launch. This technique avoids browser-blocked conditional PUT headers and cannot intentionally overwrite existing records. A successful River transaction was verified on December 24. This setup is separate from read-only SMART authorization and creates no actual patient data. The Python script remains the way to restore the original deterministic IDs. Do not seed a production server.
+The launch page checks the fixed fixtures before starting SMART. If the sandbox has reset **or the original SMART patient launch fails despite the records existing**, the optional browser setup creates a **fresh fictional scenario copy** through a FHIR transaction of POST requests to the public R4 endpoint. The server assigns IDs and resolves the references within the transaction. The app checks the returned IDs and resources before starting a patient-specific standalone launch. This technique avoids browser-blocked conditional PUT headers and cannot intentionally overwrite existing records. A successful River transaction was verified on December 24. This setup is separate from read-only SMART authorization and creates no actual patient data. The Python script remains the way to restore the original deterministic IDs. Do not seed a production server.
+
+#### How the setup and SMART workflow are connected
+
+| Stage | Code / request | Explanation |
+| --- | --- | --- |
+| Source fixtures | [maple.json](synthetic/maple.json), [river.json](synthetic/river.json) | Hand-authored FHIR R4 collection Bundles; ownership tags, predictable IDs, Patient references. No Synthea or real data. |
+| Developer maintenance | [seed.py](synthetic/seed.py) | GET checks; conditional PUT of missing/deleted owned records at fixed IDs; verification GET. |
+| Browser preflight | [launch.html](launch.html), `fixtures()`, `check()` | Reads fixture JSON and checks each direct public R4 resource. No write on a normal launch. |
+| Browser recovery | `prepareRecovery()`, explicit create button | POST one FHIR transaction Bundle to https://r4.smarthealthit.org. Remove fixed IDs; use UUID temporary references so related resources point to the new Patient. Server returns assigned IDs in transaction-response entry locations. GET verifies created resources and patient references. |
+| SMART authorization | `launch(id,kind)`, `FHIR.oauth2.authorize()` | Include the chosen existing or newly assigned Patient ID in simulator launch options to restrict the patient picker. No token yet; the patient must still login and approve. |
+| Authorized retrieval | [index.html](index.html) `FHIR.oauth2.ready()`; [data.js](data.js) `client.patient.read()` and patient searches | Verify the returned patient context matches the selected ID and read from authorized FHIR resources. Any missing context, mismatch or failed Patient read prevents displaying the record. |
+
+The public raw FHIR endpoint used for fixture setup is distinct from the SMART simulator issuer used for the credential's OAuth workflow. The preflight is not a guarantee of subsequent SMART authorization or availability. Recovery is an explicit new-copy operation, not a workaround for authorization: it still launches SMART. Keep the public test setup separate from any production deployment.
+
+Example of the logical transaction (details omitted): a Patient entry with `fullUrl: urn:uuid:...` and `request.method: POST`; a Condition entry with that fullUrl as its `subject.reference` and `request.url: Condition`; likewise for each Observation. All entries are submitted in one `Bundle.type: transaction`. The server resolves the temporary references and returns the resource locations.
+
+On December 24, after a report of an unsuccessful Maple launch, all original 15 resources and both Patient searches returned HTTP 200; the specific client-side failure was not established. The recovery option covers this case without assuming the sandbox has deleted the patient.
 
 ## Requirement 1 — Working app and clear purpose
 

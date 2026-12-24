@@ -110,7 +110,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--teal);flex:none}
 <section class="card" id="signed-out" hidden>
 <h2>Making the time between appointments count.</h2>
 <p class="muted">Sign in as a synthetic patient to view your record from the SMART sandbox.</p>
-<div class="links"><a class="button" href="./launch.html">Choose demo patient</a><a href="./health.html">Health check</a></div>
+<div class="links"><a class="button" href="./launch.html?v=20261224d">Choose demo patient</a><a id="recover-patient" href="./launch.html?v=20261224d" hidden>Prepare fresh demo copy</a><a href="./health.html">Health check</a></div>
 </section>
 <p id="auth-loading" class="notice" role="status">Checking sign-in…</p>
 <p id="error" class="error" role="alert" hidden></p>
@@ -198,9 +198,9 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--teal);flex:none}
 <footer>HealthLens is an educational prototype. Synthetic sandbox data only. Not for clinical decisions.</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-<script src="./data.js?v=20261224c"></script>
-<script src="./sharing.js?v=20261224c"></script>
-<script src="./journey.js?v=20261224c"></script>
+<script src="./data.js?v=20261224d"></script>
+<script src="./sharing.js?v=20261224d"></script>
+<script src="./journey.js?v=20261224d"></script>
 <script>
 "use strict";
 function hasCode(concept,code){
@@ -325,34 +325,56 @@ if(typeof FHIR==="undefined"){
   node("error").hidden=false;
   node("error").textContent="Unable to load the SMART library. Please reload the page.";
 }else{
+function showLaunchError(message){
+  node("record").hidden=true;
+  dataSession?.clear();
+  node("signed-out").hidden=false;
+  node("error").hidden=false;
+  node("error").textContent=message;
+  node("auth-loading").hidden=true;
+  const kind=sessionStorage.getItem("healthlens-demo-kind");
+  const expected=sessionStorage.getItem("healthlens-expected-patient");
+  // Older launches had no scenario key, but use the original fixed IDs.
+  const scenario=["maple","river"].includes(kind)?kind:
+    expected==="healthlens-wh-2026-maple"?"maple":
+    expected==="healthlens-wh-2026-river"?"river":null;
+  if(scenario){
+    node("recover-patient").href="./launch.html?v=20261224d&recover="+scenario;
+    node("recover-patient").hidden=false;
+  }
+}
 FHIR.oauth2.ready().then(async client=>{
+  const expected=sessionStorage.getItem("healthlens-expected-patient");
+  if(!client.patient.id){
+    showLaunchError("SMART did not return a patient context. Choose a patient and approve access; do not continue without a user.");
+    return;
+  }
+  if(expected&&String(client.patient.id)!==expected){
+    showLaunchError("SMART returned a different patient than the selected demo. Start a fresh sign-in or prepare a fresh fictional copy.");
+    return;
+  }
+  let patient;
   try{
-    const expected=sessionStorage.getItem("healthlens-expected-patient");
-    if(!client.patient.id || (expected && client.patient.id!==expected))throw Error("No matching authorized patient context");
     dataSession=HealthLensData.create(client);
-    const patient=await dataSession.patient();
-    if(patient.id!==client.patient.id)throw new Error("Patient context mismatch");
+    patient=await dataSession.patient();
+    if(patient.id!==String(client.patient.id))throw Error("Patient context mismatch");
+  }catch(error){
+    showLaunchError("SMART authorization returned a patient context, but the authorized Patient read failed. The record may have been removed or the session may be unavailable. Try preparing a fresh fictional copy.");
+    return;
+  }
+  try{
     showPatient(patient);
-    if(typeof HealthLensSharing!=="undefined")HealthLensSharing.initialize(dataSession,patient,()=>loadResults(dataSession));
-    else {node("summary-status").hidden=false;node("summary-status").textContent="Summary module could not load. Please refresh.";node("load-summary").disabled=true;}
+    HealthLensSharing.initialize(dataSession,patient,()=>loadResults(dataSession));
     HealthLensJourney.initialize(patient);
     node("auth-loading").hidden=true;
     await loadResults(dataSession);
   }catch(error){
-    node("record").hidden=true;
-    dataSession?.clear();
-    node("signed-out").hidden=false;
-    node("error").hidden=false;
-    node("error").textContent="No matching patient record was authorized or retrieved. Return to the demo launcher and choose a patient; do not continue without a user.";
-    node("auth-loading").hidden=true;
+    showLaunchError("Patient retrieval succeeded, but HealthLens could not initialize its interface. Reload the latest version and try again.");
   }
 }).catch(error=>{
   node("auth-loading").hidden=true;
   node("signed-out").hidden=false;
-  if(cameBackFromAuth){
-    node("error").hidden=false;
-    node("error").textContent="Sign-in could not be completed. Please try again.";
-  }
+  if(cameBackFromAuth)showLaunchError("SMART sign-in could not be completed. Try a fresh sign-in or prepare a fresh fictional copy.");
 });
 }
 // Clear the local app session; this is not a global identity-provider logout.

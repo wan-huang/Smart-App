@@ -15,7 +15,7 @@ const HealthLensData=(()=>{
       !(r.verificationStatus?.coding||[]).some(c=>["entered-in-error","refuted"].includes(c.code));
   }
   function create(client){
-    const id=client.patient.id, base=client.state?.serverUrl||"";
+    const id=String(client.patient.id||""), base=client.state?.serverUrl||"";
     if(!id)throw Error("No authorized patient context");
     const cache=new Map();
     let active=true;
@@ -41,7 +41,7 @@ const HealthLensData=(()=>{
     }
     // One broad search can satisfy a narrower coded query, but never the reverse.
     function search(type,{codes=[],refresh=false}={}){
-      if(!active||!TYPES.includes(type)||client.patient.id!==id)throw Error("Invalid patient search");
+      if(!active||!TYPES.includes(type)||String(client.patient.id||"")!==id)throw Error("Invalid patient search");
       const sorted=[...new Set(codes)].sort();
       if(sorted.length&&type!=="Observation")throw Error("Only Observation accepts codes");
       const key=type+":"+sorted.join(",");

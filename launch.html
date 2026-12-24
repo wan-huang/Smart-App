@@ -18,7 +18,12 @@
   <section class="card row"><span class="emoji" aria-hidden="true">💧</span><div><h2>River HealthLensDemo</h2><p>Bladder health tracking · an HDL result is intentionally missing</p><button data-demo="river" type="button">Launch River</button></div></section>
   <p id="status" role="status">Choose a scenario to check its records.</p>
   <button id="restore" type="button" hidden>Create fresh fictional copy &amp; launch</button>
-  <p class="small">If the shared sandbox is reset, this option creates a fresh copy of the selected fictional scenario in one FHIR transaction. No existing records are changed. The fixed demo IDs can also be restored with the separate Python script. This separate demo setup step does not use a SMART access token and is not part of HealthLens's read-only clinical workflow.</p>
+  <details id="recovery"><summary>Patient sign-in failed? Recovery options</summary>
+    <p class="small">If a patient is present in the sandbox but the SMART launch fails, prepare a fresh copy. Nothing is uploaded until you confirm the creation in the next step.</p>
+    <button data-recovery="maple" type="button">Prepare fresh Maple copy</button>
+    <button data-recovery="river" type="button">Prepare fresh River copy</button>
+  </details>
+  <p class="small">If the shared sandbox is reset or the original patient cannot be authorized, this option creates a fresh copy of the selected fictional scenario in one FHIR transaction. No existing records are changed. The fixed demo IDs can also be restored with the separate Python script. This separate demo setup step does not use a SMART access token and is not part of HealthLens's read-only clinical workflow.</p>
   <p><button id="general" type="button">Use another synthetic patient</button></p>
   <p class="small">At the SMART login screen, choose the patient and approve access. Do not continue without a user.</p>
 </main>
@@ -47,14 +52,14 @@ async function check(r){
 }
 async function fixtures(kind){
   if(!["maple","river"].includes(kind))throw Error("Unknown scenario");
-  const response=await fetch("./synthetic/"+kind+".json?v=20261224c",{cache:"no-store"});
+  const response=await fetch("./synthetic/"+kind+".json?v=20261224d",{cache:"no-store"});
   if(!response.ok)throw Error("Could not load demo fixture");
   const rows=(await response.json()).entry.map(e=>e.resource);
   if(!rows.length||rows[0].resourceType!=="Patient"||rows[0].id!==prefix+kind||
     rows.some(r=>!r.id.startsWith(prefix+kind)||!["Patient","Condition","Observation"].includes(r.resourceType)||!owned(r,r)))throw Error("Unexpected demo fixture");
   return rows;
 }
-async function launch(id=""){
+async function launch(id="",kind=""){
   // SMART Health IT simulator's patient-standalone launch type is 3.
   // A nonempty patient ID restricts its picker, never bypasses authorization.
   const launchOptions=[3,id,"","AUTO",0,0,0,"","","","","","","",0,1,""];
@@ -64,6 +69,7 @@ async function launch(id=""){
   history.replaceState(null,"",location.pathname);
   sessionStorage.clear();
   if(id)sessionStorage.setItem("healthlens-expected-patient",id);
+  if(kind)sessionStorage.setItem("healthlens-demo-kind",kind);
   status.textContent="Starting SMART sign-in… Select the patient and approve access.";
   // Public client, no client secret. Library handles discovery, state and PKCE.
   await FHIR.oauth2.authorize({
@@ -83,7 +89,7 @@ async function choose(kind){
       pending={rows,kind};
       status.textContent=conditions.filter(Boolean).length+" demo records are missing from the sandbox. You can create a fresh copy of this fictional scenario, then continue to the SMART login.";
       restore.hidden=false;
-    }else await launch(rows[0].id);
+    }else await launch(rows[0].id,kind);
   }catch(e){status.textContent="Could not confirm the demo records. Retry, or use another synthetic patient. No unverified record was modified.";}
   finally{busy(false);}
 }
@@ -123,10 +129,27 @@ restore.addEventListener("click",async()=>{
         (i>0&&(saved.subject?.reference||saved.patient?.reference)!=="Patient/"+ids[0]))throw Error("Unexpected restored reference");
     }));
     pending=null;restore.hidden=true;
-    await launch(ids[0]);
+    await launch(ids[0],kind);
   }catch(e){pending=null;restore.hidden=true;status.textContent="Could not confirm the fresh demo copy. Choose another synthetic patient or use the Python setup in the README. Do not repeatedly retry an uncertain transaction.";}
   finally{busy(false);}
 });
+async function prepareRecovery(kind){
+  restore.hidden=true;pending=null;busy(true);
+  status.textContent="Preparing a fresh "+kind+" fictional scenario…";
+  try{
+    const rows=await fixtures(kind);
+    pending={rows,kind};
+    status.textContent="Ready to create a fresh "+kind+" copy ("+rows.length+" fictional FHIR resources). Click below to confirm creation and continue to SMART sign-in.";
+    restore.hidden=false;
+  }catch{status.textContent="Could not load the fictional fixture. Retry or use another synthetic patient.";}
+  finally{busy(false);}
+}
+document.querySelectorAll("[data-recovery]").forEach(b=>b.addEventListener("click",()=>prepareRecovery(b.dataset.recovery)));
+const recover=new URLSearchParams(location.search).get("recover");
+if(["maple","river"].includes(recover)){
+  document.getElementById("recovery").open=true;
+  prepareRecovery(recover);
+}
 document.querySelectorAll("[data-demo]").forEach(b=>b.addEventListener("click",()=>choose(b.dataset.demo)));
 document.getElementById("general").addEventListener("click",async()=>{
   busy(true);try{await launch();}catch{status.textContent="SMART sign-in could not start. Please retry.";}finally{busy(false);}
