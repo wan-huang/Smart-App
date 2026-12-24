@@ -188,7 +188,7 @@ sequenceDiagram
     V->>V: Decrypt and display summary
 ```
 
-The course demonstration host is api.vaxx.link; the viewer is viewer.tcpdev.org. The SMART FHIR access token is not sent to the sharing host. The generated link includes a decryption key and should be treated as access to the shared synthetic information. There is no passcode, expiry or revocation. This is an educational sharing demonstration, not automatic import into a provider EMR. Live recipient rendering must be verified before claiming R6 is complete.
+The course demonstration host is api.vaxx.link; the viewer is viewer.tcpdev.org. The SMART FHIR access token is not sent to the sharing host. The generated link includes a decryption key and should be treated as access to the shared synthetic information. There is no passcode, expiry or revocation. This is an educational sharing demonstration, not automatic import into a provider EMR. Live recipient rendering of the combined Maple appointment summary was verified on December 24, 2026. No production integration or formal IPS validation is claimed.
 
 ## Code map
 
@@ -210,7 +210,7 @@ Run `node tests/logic.test.js` and `python3 synthetic/seed.py` from a local clon
 
 Publish with GitHub Pages: deploy from main, /(root); retain .nojekyll. The deployed version must use the redirect URI corresponding to its actual host and path.
 
-**Verification status:** Local logic and syntax checks passed, including combined clinical/diary selection, patient references, review invalidation, and exact encrypted snapshot with a mock host. Both deterministic fixtures and the fresh-copy server transaction were verified on the live R4 sandbox on December 24. The previous clinical-only build was tested with the real recipient viewer; the new combined viewer flow still needs live verification. No formal IPS or FHIR validator was run.
+**Verification status:** Local logic and syntax checks passed, including combined clinical/diary selection, patient references, review invalidation, and exact encrypted snapshot with a mock host. Both deterministic fixtures and the fresh-copy server transaction were verified on the live R4 sandbox on December 24. On December 24 the deployed build was tested end to end: the Maple-only SMART picker, read-only approval, patient identity, four overview measurements, seven sample diary entries, three-month suggested selection, reviewed appointment document, real encrypted SHL upload and QR generation, and recipient viewer displaying the clinical condition, vital signs, laboratory results and seven separately labeled patient-entered home glucose records with meal timing. The local Playwright smoke test could not be rerun in the current environment because Chromium was unavailable; the real browser flow above was verified instead. PDF export and River's complete live UI flow should be checked during the final rehearsal. No formal IPS or FHIR validator was run.
 
 ## Limitations and future roadmap
 
@@ -222,4 +222,4 @@ Built by Wan Huang for HL7 Break the Code, Fall 2026. Adapted from the course [s
 
 [SMART JS Client](https://docs.smarthealthit.org/client-js/) · [SMART App Launch](https://hl7.org/fhir/smart-app-launch/) · [FHIR R4](https://hl7.org/fhir/R4/) · [IPS](https://hl7.org/fhir/uv/ips/) · [SMART Health Links](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html) · [LOINC Direct LDL](https://loinc.org/18262-6) · [LOINC home glucose](https://loinc.org/14743-9)
 
-Credential demonstration video: to be added after recording and verifying reviewer access.
+Credential demonstration video: to be added after recording and verifying reviewer access. [Recording checklist and run of show](DEMO.md).
