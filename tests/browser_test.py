@@ -95,7 +95,7 @@ with sync_playwright() as pw:
     assert page.locator("#journey-list tbody tr").count()==8
     assert len(page.evaluate("mockRequests"))==1, "Diary should reuse cached clinical results"
     page.get_by_role("button",name="Share my record").click()
-    page.get_by_role("button",name="Load patient summary").click()
+    page.get_by_role("button",name="Load clinical records & diary").click()
     expect(page.locator("#summary-status")).to_contain_text("Select individual")
     expect(page.locator("#list-AllergyIntolerance")).to_contain_text("absence is not confirmed")
     assert len(page.evaluate("mockRequests"))==6, "No second targeted read after broad Observation"
@@ -103,11 +103,17 @@ with sync_playwright() as pw:
     assert page.locator("#prepare-summary").is_disabled()
     page.locator("#list-Condition input").first.check()
     page.locator("#list-Observation input").first.check()
+    page.locator("#list-DiaryGlucose input").first.check()
     page.get_by_role("button",name="Review selected information").click()
     doc=json.loads(page.locator("#bundle-preview").inner_text())
     types=[e["resource"]["resourceType"] for e in doc["entry"]]
-    assert types==["Composition","Patient","Condition","Observation","Device"],types
+    assert types==["Composition","Patient","Condition","Observation","Observation","Device"],types
     assert all("river" not in e["resource"]["id"] for e in doc["entry"])
+    patient_ref=doc["entry"][1]["fullUrl"]
+    patient_diary=[e["resource"] for e in doc["entry"] if any(t["code"]=="patient-entered" for t in e["resource"].get("meta",{}).get("tag",[]))]
+    assert len(patient_diary)==1 and patient_diary[0]["performer"][0]["reference"]==patient_ref
+    assert patient_diary[0]["subject"]["reference"]==patient_ref
+    assert "unverified" in doc["entry"][0]["resource"]["section"][-1]["title"]
     assert page.locator("#create-link").is_disabled()
     page.screenshot(path="/tmp/healthlens-share.png",full_page=True)
     with page.expect_download() as d:
@@ -131,11 +137,17 @@ with sync_playwright() as pw:
       return {doc:JSON.parse(new TextDecoder().decode(plain)),payload};
     }""",{"viewer":viewer,"jwe":uploads[1][2]})
     assert result["doc"]==doc and "managementToken" not in result["payload"]
-    page.locator("#list-Condition input").first.uncheck()
+    page.get_by_role("button",name="My health journey").click()
+    page.locator("#journey-list button").first.click()
+    page.get_by_role("button",name="Share my record").click()
     expect(page.locator("#summary-exports")).to_be_hidden()
     assert page.locator("#share-link").input_value()==""
+    page.locator("#apply-preset").click()
+    assert page.locator("#list-Condition input:checked").count()==1
+    assert page.locator("#list-OtherObservation input:checked").count()==0
+    assert page.locator("#list-DiaryGlucose input:checked").count()==7
     page.evaluate("mockFail='AllergyIntolerance'")
-    page.get_by_role("button",name="Refresh patient summary").click()
+    page.get_by_role("button",name="Refresh clinical records & diary").click()
     expect(page.locator("#summary-status")).to_contain_text("Some sections could not be loaded")
     assert page.locator("#prepare-summary").is_disabled()
     page.goto(url+"?patient=healthlens-wh-2026-river")
@@ -144,6 +156,8 @@ with sync_playwright() as pw:
     expect(page.locator("#ldl-value")).to_have_text("93 mg/dL")
     page.get_by_role("button",name="My health journey").click()
     expect(page.locator("#journey-list")).to_contain_text("No diary entries yet")
+    expect(page.locator("#report-name")).to_have_text("Bladder diary")
+    expect(page.locator("#glucose-title")).to_have_text("Home blood glucose")
     page.set_viewport_size({"width":390,"height":844})
     page.screenshot(path="/tmp/healthlens-mobile.png",full_page=True)
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),"mobile horizontal overflow"

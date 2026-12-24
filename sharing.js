@@ -5,32 +5,30 @@
 "use strict";
 const HealthLensSharing=(()=>{
 const specs=[
-  {
-    "type": "Condition",
-    "title": "Health conditions",
-    "code": "11450-4"
-  },
-  {
-    "type": "AllergyIntolerance",
-    "title": "Allergies and intolerances",
-    "code": "48765-2"
-  },
-  {
-    "type": "MedicationRequest",
-    "title": "Medication prescriptions",
-    "code": "10160-0"
-  },
-  {
-    "type": "Immunization",
-    "title": "Immunizations",
-    "code": "11369-6"
-  },
-  {
-    "type": "Observation",
-    "title": "Diagnostic results and measurements",
-    "code": "30954-2"
-  }
+  {type:"Condition",title:"Health conditions",code:"11450-4"},
+  {type:"AllergyIntolerance",title:"Allergies and intolerances",code:"48765-2"},
+  {type:"MedicationRequest",title:"Medication prescriptions",code:"10160-0"},
+  {type:"Immunization",title:"Immunizations",code:"11369-6"},
+  {type:"VitalSigns",resourceType:"Observation",title:"Vital signs",code:"8716-3"},
+  {type:"Observation",title:"Laboratory results",code:"30954-2"},
+  {type:"OtherObservation",resourceType:"Observation",title:"Other clinical observations",code:"other-clinical-observations",local:true},
+  {type:"DiaryGlucose",title:"Patient-entered home glucose (unverified)",code:"patient-glucose-diary",local:true,diary:"glucose"},
+  {type:"DiaryBladder",title:"Patient-entered bladder diary (unverified)",code:"patient-bladder-diary",local:true,diary:"bladder"}
 ];
+const localSystem="https://wan-huang.github.io/Smart-App/codes";
+function observationGroup(r){
+  const categories=(r.category||[]).flatMap(c=>c.coding||[]).filter(c=>c.system==="http://terminology.hl7.org/CodeSystem/observation-category").map(c=>c.code);
+  return categories.includes("vital-signs")?"VitalSigns":categories.includes("laboratory")?"Observation":"OtherObservation";
+}
+function suggested(s,r,cutoff){
+  const active=(r.clinicalStatus?.coding||[]).some(c=>c.code==="active"||c.code==="recurrence"||c.code==="relapse");
+  if(s.type==="Condition")return active;
+  if(s.type==="AllergyIntolerance")return true; // selected for review, not inferred allergies
+  if(s.type==="MedicationRequest")return r.status==="active";
+  if(s.type==="OtherObservation")return false;
+  const t=Date.parse(recordDate(r));
+  return Number.isFinite(t)&&t>=cutoff&&t<=Date.now();
+}
 function codeText(concept){
   // Prefer human-readable text, then the coded display, then the code itself.
   return concept?.text || concept?.coding?.find(c=>c.display)?.display || concept?.coding?.[0]?.code || "";
@@ -53,9 +51,13 @@ function recordLabel(r){
     value=quantityLabel(r.valueQuantity)||codeText(r.valueCodeableConcept)||r.valueString||"";
     if(r.component?.length)value=[value,...r.component.map(c=>(codeText(c.code)||"Component")+": "+(quantityLabel(c.valueQuantity)||codeText(c.valueCodeableConcept)||c.valueString||"Not recorded"))].filter(Boolean).join("; ");
     if(!value)value="Value not recorded";
+    if(r.meta?.tag?.some(t=>t.system===localSystem&&t.code==="patient-entered")){
+      title="Patient-entered: "+(title||"Diary entry");
+      if(r.note?.length)value+=" · "+r.note.map(n=>n.text).filter(Boolean).join("; ");
+    }
   }
   const status=r.status||codeText(r.clinicalStatus)||codeText(r.verificationStatus);
-  return [title||"Name not recorded",value,status,recordDate(r).slice(0,10)].filter(Boolean).join(" · ");
+  return [title||"Name not recorded",value,status,(r.meta?.tag?.some(t=>t.system===localSystem&&t.code==="patient-entered")?new Date(recordDate(r)).toLocaleString():recordDate(r).slice(0,10))].filter(Boolean).join(" · ");
 }
 
 function patientMatches(r,id){
@@ -114,9 +116,9 @@ function documentBundle(patient,sections,base,uuid,now){
     const items=s.rows.map(r=>"<li>"+xmlText(recordLabel(r))+"</li>").join("");
     const description=s.total>s.rows.length?"<p>Selected "+s.rows.length+" of "+s.total+" matching records.</p>":"";
     const text={status:"generated",div:'<div xmlns="http://www.w3.org/1999/xhtml">'+(items?description+"<ul>"+items+"</ul>":"<p>"+xmlText(empty)+"</p>")+"</div>"};
-    return {title:s.title,code:coding(s.code,s.title),text,...(entries.length?{entry:entries}:{emptyReason:{coding:[{system:"http://terminology.hl7.org/CodeSystem/list-empty-reason",code:"unavailable",display:"Unavailable"}],text:empty}})};
+    return {title:s.title,code:s.local?{coding:[{system:localSystem,code:s.code,display:s.title}],text:s.title}:coding(s.code,s.title),text,...(entries.length?{entry:entries}:{emptyReason:{coding:[{system:"http://terminology.hl7.org/CodeSystem/list-empty-reason",code:"unavailable",display:"Unavailable"}],text:empty}})};
   });
-  const composition={resourceType:"Composition",id:docId,status:"final",type:coding("60591-5","Patient summary Document"),subject:{reference:patientRef},date:time,author:[{reference:"urn:uuid:"+deviceId}],title:"HealthLens patient summary (educational)",text:{status:"generated",div:'<div xmlns="http://www.w3.org/1999/xhtml"><p>Synthetic educational summary. Selected records only; not a complete clinical record or validated IPS.</p></div>'},section:paragraphs};
+  const composition={resourceType:"Composition",id:docId,status:"final",type:coding("60591-5","Patient summary Document"),subject:{reference:patientRef},date:time,author:[{reference:"urn:uuid:"+deviceId}],title:"HealthLens appointment summary (educational)",text:{status:"generated",div:'<div xmlns="http://www.w3.org/1999/xhtml"><p>Synthetic educational appointment summary. Selected clinical records and/or unverified patient-entered diary entries only; not a complete clinical record or validated IPS.</p></div>'},section:paragraphs};
   return {resourceType:"Bundle",type:"document",identifier:{system:"urn:ietf:rfc:3986",value:"urn:uuid:"+docId},timestamp:time,entry:[{fullUrl:"urn:uuid:"+docId,resource:composition},...selected.map(copyResource),{fullUrl:"urn:uuid:"+deviceId,resource:{resourceType:"Device",id:deviceId,status:"active",deviceName:[{name:"HealthLens educational prototype",type:"user-friendly-name"}]}}]};
 }
 
@@ -158,7 +160,7 @@ function reset(){
 function initialize(data,patient,onRefresh){
   reset();
   state={data,patient,base:data.base,bundle:null,busy:false,sections:[],selected:new Set(),loaded:false,onRefresh};
-  el("load-summary").textContent="Load patient summary";
+  el("load-summary").textContent="Load clinical records & diary";
 }
 function showStatus(message){
   el("summary-status").hidden=false;
@@ -184,7 +186,7 @@ function renderSection(s){
   el("count-"+s.type).textContent=s.error?"Unavailable":s.rows.length+" of "+s.total+" available";
   if(s.error||!s.rows.length){
     const li=document.createElement("li");
-    li.textContent=s.error?"Could not retrieve this section.":"No matching records returned; absence is not confirmed.";
+    li.textContent=s.error?"Could not retrieve this section.":s.diary?"No entries in this diary yet. Add them in My health journey.":"No matching records returned; absence is not confirmed.";
     list.append(li);
     return;
   }
@@ -205,6 +207,7 @@ function setSelectionDisabled(disabled){
   document.querySelectorAll("#summary-content .choice-list input").forEach(input=>input.disabled=disabled);
   el("prepare-summary").disabled=disabled||!state?.selected.size||state?.sections.some(s=>s.error);
   el("clear-selection").disabled=disabled;
+  el("apply-preset").disabled=disabled;
 }
 // All successful requests use the same authorized session cache as the overview.
 async function loadSummary(){
@@ -219,12 +222,16 @@ async function loadSummary(){
   showStatus("Loading clinical records…");
   try{
     if(current.data.id!==current.patient.id||!sandboxAllowed(current.base))throw Error("Unsupported sandbox or patient context");
-    const sections=await Promise.all(specs.map(async s=>{
+    // One shared Observation response feeds three clinical categories.
+    const sections=await Promise.all(specs.filter(s=>!s.diary).map(async s=>{
       try{
-        const {rows}=await current.data.search(s.type,{refresh});
-        return {...s,...sectionRows(rows,s.type,current.data.id)};
+        const type=s.resourceType||s.type;
+        const {rows}=await current.data.search(type,{refresh:refresh&&s.type!=="Observation"&&s.type!=="OtherObservation"});
+        const subset=type==="Observation"?rows.filter(r=>observationGroup(r)===s.type):rows;
+        return {...s,...sectionRows(subset,type,current.data.id)};
       }catch(error){return {...s,total:0,rows:[],error:true};}
     }));
+    sections.push(...diarySections());
     if(run!==revision||state!==current)return;
     current.sections=sections;
     current.loaded=true;
@@ -237,15 +244,43 @@ async function loadSummary(){
       showStatus("Some sections could not be loaded. Sharing is disabled until all requests succeed. Refresh to retry, or sign in again.");
       return;
     }
-    showStatus("Retrieved "+stamp+". Select individual records to prepare a new summary.");
+    showStatus("Retrieved "+stamp+". Select individual records or use the suggested selection to prepare a new summary.");
     // Reuse the broader Observation result in the dashboard instead of a second request.
     current.onRefresh?.();
   }catch(error){
     if(run===revision)showStatus("Unable to load the summary from the course sandbox. Please sign in again or retry.");
   }finally{
-    if(run===revision){current.busy=false;el("load-summary").disabled=false;el("load-summary").textContent="Refresh patient summary";}
+    if(run===revision){current.busy=false;el("load-summary").disabled=false;el("load-summary").textContent="Refresh clinical records & diary";}
   }
 }
+function diarySections(){
+  const rowsByKind=typeof HealthLensJourney!=="undefined"?HealthLensJourney.shareRows():[];
+  return specs.filter(s=>s.diary).map(s=>{
+    const rows=(rowsByKind.find(d=>d.kind===s.diary)?.rows||[]).slice().sort((a,b)=>recordDate(b).localeCompare(recordDate(a)));
+    return {...s,rows,total:rows.length};
+  });
+}
+function diaryChanged(){
+  if(!state?.loaded||state.busy)return;
+  const updated=diarySections();
+  state.sections=[...state.sections.filter(s=>!s.diary),...updated];
+  const valid=new Set(state.sections.flatMap(s=>s.rows.map(keyOf)));
+  state.selected=new Set([...state.selected].filter(k=>valid.has(k)));
+  updated.forEach(renderSection);
+  invalidateReview();
+  showStatus("Diary updated. Select any new entries and review your appointment summary again.");
+}
+function applyPreset(){
+  if(!state?.loaded||state.busy)return;
+  const months=Number(el("preset-months").value)||3;
+  const cutoff=new Date();cutoff.setMonth(cutoff.getMonth()-months);
+  state.selected.clear();
+  for(const s of state.sections)for(const r of s.rows)if(suggested(s,r,cutoff.getTime()))state.selected.add(keyOf(r));
+  state.sections.forEach(renderSection);
+  invalidateReview();
+  showStatus("Suggested records selected. Review and adjust the selection before creating a summary.");
+}
+el("apply-preset").addEventListener("click",applyPreset);
 function prepareSelection(){
   if(!state||state.busy||!state.selected.size||state.sections.some(s=>s.error))return;
   invalidateReview();
@@ -255,14 +290,14 @@ function prepareSelection(){
   function add(tag,text,parent=preview){const element=document.createElement(tag);element.textContent=text;parent.append(element);return element;}
   const p=state.patient;
   const n=p.name?.find(n=>n.use==="official")||p.name?.[0];
-  add("h3","Your reviewed patient summary");
+  add("h3","Your reviewed appointment summary");
   add("p",(n?.text||[...(n?.given||[]),n?.family].filter(Boolean).join(" ")||"Name not recorded")+" · Birth date: "+(p.birthDate||"Not recorded")+" · Gender: "+(p.gender||"Not recorded"));
   add("p","Prepared: "+new Date(state.bundle.timestamp).toLocaleString());
   for(const section of sections){
     add("h4",section.title+" ("+section.rows.length+" selected)");
     const ul=add("ul","");section.rows.forEach(r=>add("li",recordLabel(r),ul));
   }
-  add("p","Only the selected clinical resources and basic patient identity are included. Review the exact JSON below for additional fields in those resources. Not a complete clinical record or validated IPS.");
+  add("p","Only selected records and basic patient identity are included. Patient-entered diary entries are unverified and separate from clinical measurements. Review the exact JSON for additional fields. Not a complete clinical record or validated IPS.");
   el("bundle-preview").textContent=JSON.stringify(state.bundle,null,2);
   el("summary-exports").hidden=false;
   preview.scrollIntoView({behavior:"smooth",block:"start"});
@@ -271,7 +306,7 @@ function prepareSelection(){
 function downloadBundle(){
   if(!state?.bundle||state.busy)return;
   const url=URL.createObjectURL(new Blob([JSON.stringify(state.bundle,null,2)],{type:"application/fhir+json"}));
-  const a=document.createElement("a");a.href=url;a.download="healthlens-synthetic-summary.json";a.click();
+  const a=document.createElement("a");a.href=url;a.download="healthlens-appointment-summary.json";a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 // The JOSE library encrypts the exact reviewed document in the browser.
@@ -303,7 +338,7 @@ async function createHealthLink(){
     const uploaded=await fetch(manifest+"/file",{method:"POST",headers:{"content-type":"application/fhir+json",authorization:"Bearer "+created.managementToken},body:jwe});
     if(!uploaded.ok)throw Error("Demo host could not store the encrypted summary ("+uploaded.status+")");
     if(run!==revision||state!==current)return;
-    const payload={url:manifest,key:base64url(keyBytes),label:"HealthLens synthetic patient summary"};
+    const payload={url:manifest,key:base64url(keyBytes),label:"HealthLens synthetic appointment summary"};
     // No U flag: recipient retrieves the manifest, then its encrypted file.
     const shlink="shlink:/"+base64url(JSON.stringify(payload));
     const viewer="https://viewer.tcpdev.org/shlink.html#"+shlink;
@@ -341,5 +376,5 @@ el("copy-link").addEventListener("click",async()=>{
   try{await navigator.clipboard.writeText(el("share-link").value);el("share-status").textContent="Viewer link copied.";}
   catch{el("share-link").select();el("share-status").textContent="Select and copy the link manually.";}
 });
-return {initialize,reset,documentBundle,recordLabel,print};
+return {initialize,reset,documentBundle,recordLabel,print,diaryChanged,isBusy:()=>!!state?.busy};
 })();

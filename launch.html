@@ -3,46 +3,134 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | HealthLens</title>
+  <title>Choose a demo patient | HealthLens</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#edf4f2;color:#17363b;font:16px/1.5 system-ui,sans-serif}main{max-width:760px;margin:54px auto;padding:24px}h1{margin:0 0 5px}h2{font-size:20px;margin:0 0 6px}p{margin:8px 0 18px}.card{background:#fff;border:1px solid #c9deda;border-radius:16px;padding:20px;margin:16px 0}.row{display:flex;gap:16px;align-items:center}.emoji{font-size:36px}.small{font-size:14px;color:#566e71}button,a{font:inherit}button{background:#086168;color:#fff;border:1px solid #086168;border-radius:8px;padding:9px 15px;font-weight:600;cursor:pointer}button:disabled{opacity:.5;cursor:wait}a{color:#086168}#status{padding:14px;background:#e2eeeb;border-radius:8px;white-space:pre-line}#restore{background:#fff;color:#086168}button:focus-visible,a:focus-visible{outline:3px solid #2c888b;outline-offset:3px}
+  </style>
 </head>
 <body>
-  <main>
-    <h1>Starting patient sign-in…</h1>
-    <p>You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.</p>
-    <p id="error"></p>
-  </main>
-  <script>
-    // Patient standalone against the SMART Health IT R4 sandbox.
-    // The sandbox reads the "/sim/..." segment and shows a patient login
-    // because the launch type is patient-standalone (the 3 below).
-    // Use the course sandbox; do not accept arbitrary issuer URLs.
-    var launchOptions = [
-      3, "", "", "AUTO",
-      0, 0, 0,
-      "", "", "", "", "", "", "",
-      0, 1, ""
-    ];
-
-    var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
-      + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
-      + "/fhir";
-
-    // authorize() redirects the browser. Code after it does not run
-    // unless the sandbox cannot be reached.
-    FHIR.oauth2.authorize({
-      // Public client. The sandbox does not require a registered secret.
-      clientId: "my_web_app",
-      // launch/patient asks the sandbox to pick the patient during sign-in.
-      scope: "launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/Condition.read patient/AllergyIntolerance.read patient/MedicationRequest.read patient/Immunization.read",
-      // Must be this app's index.html. fhir-client turns the relative URL
-      // into the full GitHub Pages URL before sending it.
-      redirectUri: "index.html",
-      iss: sandboxIss
-    }).catch(function (error) {
-      document.querySelector("h1").textContent = "Could not start sign-in";
-      document.getElementById("error").textContent = 'The SMART sandbox could not be reached. Return to HealthLens and try again.';
+<main>
+  <p class="small"><a href="./">HealthLens</a> · Synthetic data only</p>
+  <h1>Choose your demo patient</h1>
+  <p>Each scenario opens a real SMART patient sign-in. HealthLens first checks that its fictional records are available in the public R4 sandbox.</p>
+  <section class="card row"><span class="emoji" aria-hidden="true">🤰</span><div><h2>Maple HealthLensDemo</h2><p>Pregnancy &amp; home glucose tracking</p><button data-demo="maple" type="button">Launch Maple</button></div></section>
+  <section class="card row"><span class="emoji" aria-hidden="true">💧</span><div><h2>River HealthLensDemo</h2><p>Bladder health tracking · an HDL result is intentionally missing</p><button data-demo="river" type="button">Launch River</button></div></section>
+  <p id="status" role="status">Choose a scenario to check its records.</p>
+  <button id="restore" type="button" hidden>Create fresh fictional copy &amp; launch</button>
+  <p class="small">If the shared sandbox is reset, this option creates a fresh copy of the selected fictional scenario in one FHIR transaction. No existing records are changed. The fixed demo IDs can also be restored with the separate Python script. This separate demo setup step does not use a SMART access token and is not part of HealthLens's read-only clinical workflow.</p>
+  <p><button id="general" type="button">Use another synthetic patient</button></p>
+  <p class="small">At the SMART login screen, choose the patient and approve access. Do not continue without a user.</p>
+</main>
+<script>
+"use strict";
+const base="https://r4.smarthealthit.org";
+const tagSystem="https://wan-huang.github.io/Smart-App/synthetic";
+const tagCode="healthlens-fall-2026-demo";
+const prefix="healthlens-wh-2026-";
+const status=document.getElementById("status"),restore=document.getElementById("restore");
+let pending=null;
+const buttons=[...document.querySelectorAll("button")];
+function busy(value){buttons.forEach(b=>b.disabled=value);}
+function owned(r,expected){
+  return r?.resourceType===expected.resourceType&&r.id===expected.id&&r.meta?.tag?.some(t=>t.system===tagSystem&&t.code===tagCode);
+}
+function path(r){return r.resourceType+"/"+r.id;}
+async function get(url){
+  return fetch(url,{headers:{Accept:"application/fhir+json"},cache:"no-store"});
+}
+async function check(r){
+  const response=await get(base+"/"+path(r));
+  if(response.status===404||response.status===410)return true;
+  if(!response.ok||!owned(await response.json(),r))throw Error("Record unavailable or ownership mismatch");
+  return false;
+}
+async function fixtures(kind){
+  if(!["maple","river"].includes(kind))throw Error("Unknown scenario");
+  const response=await fetch("./synthetic/"+kind+".json?v=20261224c",{cache:"no-store"});
+  if(!response.ok)throw Error("Could not load demo fixture");
+  const rows=(await response.json()).entry.map(e=>e.resource);
+  if(!rows.length||rows[0].resourceType!=="Patient"||rows[0].id!==prefix+kind||
+    rows.some(r=>!r.id.startsWith(prefix+kind)||!["Patient","Condition","Observation"].includes(r.resourceType)||!owned(r,r)))throw Error("Unexpected demo fixture");
+  return rows;
+}
+async function launch(id=""){
+  // SMART Health IT simulator's patient-standalone launch type is 3.
+  // A nonempty patient ID restricts its picker, never bypasses authorization.
+  const launchOptions=[3,id,"","AUTO",0,0,0,"","","","","","","",0,1,""];
+  const sandboxIss="https://launch.smarthealthit.org/v/r4/sim/"+
+    btoa(JSON.stringify(launchOptions)).replace(/=+$/g,"").replace(/\+/g,"-").replace(/\//g,"_")+"/fhir";
+  // Remove legacy query parameters; the only issuer is the course sandbox.
+  history.replaceState(null,"",location.pathname);
+  sessionStorage.clear();
+  if(id)sessionStorage.setItem("healthlens-expected-patient",id);
+  status.textContent="Starting SMART sign-in… Select the patient and approve access.";
+  // Public client, no client secret. Library handles discovery, state and PKCE.
+  await FHIR.oauth2.authorize({
+    clientId:"my_web_app",
+    scope:"launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/Condition.read patient/AllergyIntolerance.read patient/MedicationRequest.read patient/Immunization.read",
+    redirectUri:"index.html",
+    iss:sandboxIss
+  });
+}
+async function choose(kind){
+  restore.hidden=true;pending=null;busy(true);
+  status.textContent="Checking "+kind+"’s fictional records…";
+  try{
+    const rows=await fixtures(kind);
+    const conditions=await Promise.all(rows.map(check));
+    if(conditions.some(Boolean)){
+      pending={rows,kind};
+      status.textContent=conditions.filter(Boolean).length+" demo records are missing from the sandbox. You can create a fresh copy of this fictional scenario, then continue to the SMART login.";
+      restore.hidden=false;
+    }else await launch(rows[0].id);
+  }catch(e){status.textContent="Could not confirm the demo records. Retry, or use another synthetic patient. No unverified record was modified.";}
+  finally{busy(false);}
+}
+restore.addEventListener("click",async()=>{
+  if(!pending)return;
+  busy(true);
+  status.textContent="Creating and verifying a fresh fictional demo copy…";
+  try{
+    const {rows,kind}=pending;
+    const patientRef="urn:uuid:"+crypto.randomUUID();
+    // POST only: the server assigns IDs. No conditional PUT or existing
+    // resource changes. UUIDs resolve references inside the transaction.
+    const entry=rows.map((original,i)=>{
+      const resource=JSON.parse(JSON.stringify(original));
+      delete resource.id;
+      if(i===0)resource.meta.tag.push({system:tagSystem,code:kind+"-demo-copy"});
+      else if(resource.subject)resource.subject.reference=patientRef;
+      else if(resource.patient)resource.patient.reference=patientRef;
+      else throw Error("Unexpected patient reference in fixture");
+      return {fullUrl:i===0?patientRef:"urn:uuid:"+crypto.randomUUID(),resource,request:{method:"POST",url:resource.resourceType}};
     });
-  </script>
+    const response=await fetch(base,{method:"POST",headers:{Accept:"application/fhir+json","Content-Type":"application/fhir+json"},body:JSON.stringify({resourceType:"Bundle",type:"transaction",entry})});
+    if(!response.ok)throw Error("Sandbox transaction failed");
+    const result=await response.json();
+    if(result.type!=="transaction-response"||result.entry?.length!==rows.length)throw Error("Unexpected transaction response");
+    const ids=result.entry.map((e,i)=>{
+      const location=e.response?.location||"";
+      const match=location.match(/(?:^|\/)(Patient|Condition|Observation)\/([A-Za-z0-9.-]+)(?:\/_history\/[A-Za-z0-9.-]+)?$/);
+      if(!match||match[1]!==rows[i].resourceType||!e.response.status.startsWith("201"))throw Error("Unverified create response");
+      return match[2];
+    });
+    await Promise.all(rows.map(async(r,i)=>{
+      const response=await get(base+"/"+r.resourceType+"/"+ids[i]);
+      if(!response.ok)throw Error("Could not verify new record");
+      const saved=await response.json();
+      if(!owned(saved,{resourceType:r.resourceType,id:ids[i]})||
+        (i>0&&(saved.subject?.reference||saved.patient?.reference)!=="Patient/"+ids[0]))throw Error("Unexpected restored reference");
+    }));
+    pending=null;restore.hidden=true;
+    await launch(ids[0]);
+  }catch(e){pending=null;restore.hidden=true;status.textContent="Could not confirm the fresh demo copy. Choose another synthetic patient or use the Python setup in the README. Do not repeatedly retry an uncertain transaction.";}
+  finally{busy(false);}
+});
+document.querySelectorAll("[data-demo]").forEach(b=>b.addEventListener("click",()=>choose(b.dataset.demo)));
+document.getElementById("general").addEventListener("click",async()=>{
+  busy(true);try{await launch();}catch{status.textContent="SMART sign-in could not start. Please retry.";}finally{busy(false);}
+});
+</script>
 </body>
 </html>

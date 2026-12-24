@@ -2,7 +2,7 @@
 
 *Making the time between appointments count.*
 
-HealthLens is a patient-facing SMART on FHIR educational app that bridges clinical records and day-to-day patient participation. Patients can view recorded measurements, track fictional home glucose or bladder diary entries, and prepare a reviewed, portable health summary.
+HealthLens is a patient-facing SMART on FHIR educational app that bridges clinical records and day-to-day patient participation. Patients can view recorded measurements, track fictional home glucose or bladder diary entries, and prepare a reviewed, portable appointment summary that combines clinical and patient-entered information.
 
 **[Launch HealthLens](https://wan-huang.github.io/Smart-App/launch.html)** · **[Home](https://wan-huang.github.io/Smart-App/)** · **[Repository](https://github.com/wan-huang/Smart-App)**
 
@@ -18,13 +18,13 @@ HealthLens is a patient-facing SMART on FHIR educational app that bridges clinic
 | Additional settings | None; public configuration is in launch.html |
 | Expected outcome | Patient identity, recent measurements, and navigation for Overview, My health journey, and Share my record |
 
-1. Open the starting URL. Select a **synthetic patient** in the SMART sandbox, sign in, and approve the requested scopes.
-2. The browser returns to HealthLens. The patient name and available measurements appear; absent observations are labeled **Not recorded**.
-3. Choose **My health journey → Pregnancy & blood glucose**. Select **Load fictional example entries**, enter a new fictional home reading and meal timing, and select **Add to diary**. A chart and diary table appear. Try **Bladder health** for a separate diary.
-4. Use **Print / Save diary PDF** or **Download diary FHIR JSON** to prepare an appointment report. These are separate from the clinical summary.
-5. Choose **Share my record → Load patient summary**. Select individual records and choose **Review selected information**. Confirm only the chosen information appears; expand the exact FHIR document for its underlying fields. Print or download it locally.
-6. For the optional SMART Health Link, confirm that the data is fictional and approve the demo upload. Choose **Create health link**, then **Open viewer** or scan the QR code to test the receiving application.
-7. Sign out to clear this session. Use **Sign in** to start again. The [health check](https://wan-huang.github.io/Smart-App/health.html) verifies static hosting.
+1. Open the starting URL and choose **Launch Maple** (recommended). HealthLens checks its fictional R4 records; if the public sandbox was reset, choose **Create fresh fictional copy & launch**. The separate setup creates tagged synthetic copies only; then the SMART patient picker displays Maple. Select Maple, sign in and click **Approve**. Do not continue without a user. 
+2. HealthLens opens **Overview**. Confirm Maple's name, blood pressure, height, HDL and LDL. 
+3. Open **My health journey → Pregnancy & blood glucose**. Click **Load fictional example entries**, add one fictional home reading and meal timing, and observe the chart and table. Patient-entered data is not the same as clinical lab data. River is the separate bladder-health scenario; both diaries remain available by choice.
+4. Click **Prepare appointment summary → Load clinical records & diary**. Select **Past 3 months → Select suggested records**, then adjust the checked records (e.g., condition, lab glucose and several diary entries). Alternatively select each manually; nothing is checked by default.
+5. Click **Review selected information**. Verify that clinical records and **patient-entered (unverified) diary** are separate sections of one snapshot. Expand the exact FHIR document. **Print / Save PDF** and **Download FHIR JSON** export this same selection. Standalone diary-only exports remain available in My health journey.
+6. Check the consent box confirming fictional data and approving the demo upload. Click **Create health link**, then **Open viewer** or scan the QR code. Confirm the selected sections are present. The encrypted snapshot is not updated automatically.
+7. Sign out to clear the session. Launch River to see the bladder diary and deliberately missing HDL. If the patient fixtures cannot be checked, **Use another synthetic patient** supports the original sandbox workflow. The [health check](https://wan-huang.github.io/Smart-App/health.html) verifies static hosting.
 
 If sign-in or clinical requests fail, restart from the launch URL and approve the requested access. If the external sharing service fails, use the local print and FHIR JSON exports; this does not verify successful SHL recipient rendering.
 
@@ -37,7 +37,7 @@ The [synthetic/](synthetic/) directory contains two hand-authored fictional FHIR
 | Maple HealthLensDemo | Pregnancy / glucose | Clinical glucose, height, BP, HDL, direct LDL |
 | River HealthLensDemo | Bladder health | Urgency condition, height, BP, calculated LDL; HDL deliberately absent |
 
-The fixtures have deterministic IDs and a HealthLens ownership tag. The standalone restoration script is **not part of application authorization**. It targets the public synthetic R4 sandbox only, defaults to a dry run, checks IDs and tags before writes, creates missing records and verifies them, and never intentionally updates or deletes existing resources. The server must support client-assigned IDs on PUT; not all sandboxes do. Restoration has not yet been verified against the live server.
+The fixtures have deterministic IDs and a HealthLens ownership tag. The standalone restoration script is **not part of application authorization**. It targets the public synthetic R4 sandbox only, defaults to a dry run, checks IDs and tags before writes, creates missing records and verifies them, and never intentionally updates or deletes existing resources. For deleted records (HTTP 410), the script verifies the owned prior version and the deletion version before conditional restoration. On December 24, 2026, Maple and River (15 total resources) were restored and verified on the live sandbox. No existing active records were updated.
 
 Run from a local clone with Python 3:
 
@@ -46,7 +46,7 @@ python3 synthetic/seed.py          # inspect without network or writes
 python3 synthetic/seed.py --apply  # explicitly restore missing fictional records
 ```
 
-If the public sandbox has reset and the example patients are absent, use any existing synthetic demo patient to test the working SMART launch and local fictional diary. Restore fixtures separately if needed. Do not seed a production server.
+The launch page checks the fixed fixtures before starting SMART. If the sandbox has reset, the optional browser setup creates a **fresh fictional scenario copy** through a FHIR transaction of POST requests to the public R4 endpoint. The server assigns IDs and resolves the references within the transaction. The app checks the returned IDs and resources before starting a patient-specific standalone launch. This technique avoids browser-blocked conditional PUT headers and cannot intentionally overwrite existing records. A successful River transaction was verified on December 24. This setup is separate from read-only SMART authorization and creates no actual patient data. The Python script remains the way to restore the original deterministic IDs. Do not seed a production server.
 
 ## Requirement 1 — Working app and clear purpose
 
@@ -56,7 +56,7 @@ If the public sandbox has reset and the example patients are absent, use any exi
 
 **Original contributions beyond the starter:** a tailored HealthLens interface; a shared patient-scoped data layer; terminology-aware result matching; two patient-reported tracking modules with charts, entry removal and reports; selective clinical disclosure with a reviewed document; PDF print and FHIR JSON export; explicit upload consent and distinct error states. These are educational features, not clinical decision support.
 
-The two diaries are enabled by patient choice, not by a diagnosis algorithm. Home diary entries are clearly distinguished from source clinical observations.
+The two diaries are enabled by patient choice, not by a diagnosis algorithm. The fictional Maple scenario features pregnancy/glucose and River defaults to bladder tracking. Other patients see a general glucose label; recorded administrative gender is not used to infer pregnancy. Home diary entries are clearly distinguished from source clinical observations.
 
 ## Requirement 2 — FHIR data retrieval and use
 
@@ -82,7 +82,7 @@ Each clinical resource references the authorized Patient through its `subject` o
 | LDL | 13457-7 calculated, 18262-6 direct, 2089-1 method unspecified | valueQuantity, method label |
 | Clinical glucose | 2339-0, 2345-7, 41653-7, 14743-9 | Original units and coded method |
 
-The diary records are session-local, patient-entered data, **not readings returned from the sandbox**. The diary export is a FHIR R4 collection Bundle with a Patient and Observation resources referencing it as subject and performer. Glucometer diary entries use LOINC 14743-9 (mmol/L), with meal timing in a local coded component. Bladder entries use documented local HealthLens codes for bathroom visit, urgency, and leakage; optional volume is in mL. Missing volume is represented using dataAbsentReason. Both use UCUM units and a patient-entered tag. The diary collection is separate from the selective clinical document Bundle.
+The diary records are session-local, patient-entered data, **not readings returned from the sandbox**. The diary export is a FHIR R4 collection Bundle with a Patient and Observation resources referencing it as subject and performer. Glucometer diary entries use LOINC 14743-9 (mmol/L), with meal timing in a local coded component. Bladder entries use documented local HealthLens codes for bathroom visit, urgency, and leakage; optional volume is in mL. Missing volume is represented using dataAbsentReason. Both use UCUM units and a patient-entered tag. For combined sharing, selected diary observations are included in clearly labeled, unverified patient-entered Composition sections; their subject and performer resolve to the same authorized Patient included in the document. They are not written to the server.
 
 ## Requirement 3 — SMART workflow and settings
 
@@ -90,7 +90,7 @@ SMART JavaScript library: `fhirclient@3.0.1` loaded from jsDelivr. The app is a 
 
 | Mandatory component | HealthLens implementation |
 | --- | --- |
-| Launch type | Standalone patient launch. The patient opens launch.html; first launchOptions value is 3 for the simulator. The app supplies the server URL and asks for patient context. |
+| Launch type | Standalone patient launch. The patient opens launch.html; first launchOptions value is 3 for the simulator. The fictional scenario ID restricts the picker; it does not bypass authorization. The app checks that the returned patient context matches the expected ID. The general launch leaves the picker unrestricted. |
 | FHIR server base URL (iss) | sandboxIss = https://launch.smarthealthit.org/v/r4/sim/{base64url launchOptions}/fhir. The SMART library discovers the server's authorization/token configuration at .well-known/smart-configuration (or its supported discovery fallback). |
 | Client ID | my_web_app, the sandbox's public app identifier. It identifies the client; it is not a client secret or an access token. |
 | Scopes | See the exact scope list below. Requested permissions may be reduced by the authorization server; unsuccessful requests are shown as unavailable. |
@@ -147,7 +147,7 @@ sequenceDiagram
 - Display source values, units, date, status where applicable, and LDL measurement method; never assume an absent measurement means zero.
 - Blood pressure panels keep systolic and diastolic components together; separately recorded values are paired only when the timestamp, encounter and units match.
 - Missing data displays **Not recorded** or **No matching records returned; absence is not confirmed**. A failed request is a separate unavailable state. Sharing is blocked if a required clinical section fails.
-- The sharing list offers up to 20 recent matching resources per section, not a complete record. An unselected record is not included in the document. Original selected resources may carry additional fields visible in the exact JSON preview.
+- The sharing list offers up to 20 recent matching clinical resources per section, not a complete record. Clinical observations are classified by the recorded category (vital signs, laboratory, other). The suggested selection is an explicit action: active conditions and prescriptions, recorded allergies, and recent vitals, laboratory, immunization and diary rows for the chosen time window; other observations remain unselected. This is not a clinical relevance algorithm. An unselected record is not included in the document. Original selected resources may carry additional fields visible in the exact JSON preview.
 - Home readings retain their unit and meal timing; clinical results retain their source units. Charts have no clinical target ranges or automated interpretation. Bladder counts represent recorded visits only.
 
 ## Requirement 5 — Responsible development
@@ -156,14 +156,14 @@ sequenceDiagram
 - The public sandbox client ID is not a secret. No passwords, actual OAuth codes, access tokens, client secrets or SHL management tokens are stored in the source code or exported bundles.
 - FHIR client authentication state is browser-session-managed; retrieved data and diary entries are in memory only. Sign-out clears local state/session storage. Reloading also clears the diary. Local sign-out is not identity-provider logout and does not revoke external sharing links.
 - Before recording, close unrelated tabs and avoid displaying authentication secrets, network authorization headers or private account information.
-- HealthLens is read-only against FHIR. The separate explicitly invoked restoration script is test setup, not an app feature.
+- HealthLens is read-only against FHIR. The optional fresh-copy launcher setup and explicitly invoked restoration script are public synthetic test setup, outside the authorized read-only workflow.
 - No production registration, clinical validation, persistence, automatic clinical recommendations, or clinical write-back. The FHIR documents and local diary codes have not been formally profiled/validated. Some external references in clinical source resources may not resolve outside the sandbox.
 
 ## Requirement 6 — Kill the Clipboard (patient-facing)
 
-HealthLens lets a patient select recorded clinical resources instead of manually re-entering them on intake forms. No clinical records are selected by default. The patient reviews the selected snapshot (including basic Patient identity and the exact FHIR JSON) before choosing PDF, FHIR JSON, or a SMART Health Link. A selection change or refresh invalidates the prior review and link; generating a link does **not** silently retrieve changed data.
+HealthLens lets a patient select recorded clinical resources instead of manually re-entering them on intake forms. No records are selected by default; the optional suggested selection makes it easier to start. The patient reviews the selected clinical and/or diary snapshot (including basic Patient identity and the exact FHIR JSON) before choosing PDF, FHIR JSON, or a SMART Health Link. A selection change, diary edit, or refresh invalidates the prior review and displayed link; previously issued links cannot be revoked in this prototype; generating a link does **not** silently retrieve changed data.
 
-The clinical summary is a FHIR R4 document Bundle: Composition first, selected Patient/clinical resources, and Device author, linked by UUID references. This is **IPS-inspired, not validated IPS**. Omitted sections do not imply that the patient lacks the information. PDF uses the browser print dialog. A separate patient-entered diary collection or printable report supports appointment preparation.
+The combined appointment summary is a FHIR R4 document Bundle: Composition first, Patient, selected clinical resources and patient-entered Observation resources, and Device author, linked by UUID references. Diary sections use HealthLens local codes and readable narratives to keep patient-reported observations distinct. This is **IPS-inspired, not validated IPS**. Omitted sections do not imply that the patient lacks the information. PDF uses the browser print dialog. Separate diary-only exports remain available.
 
 ```mermaid
 sequenceDiagram
@@ -194,11 +194,11 @@ The course demonstration host is api.vaxx.link; the viewer is viewer.tcpdev.org.
 
 | File | Responsibility |
 | --- | --- |
-| launch.html | SMART standalone launch configuration and authorize() |
+| launch.html | Demo fixture preflight/setup, SMART standalone launch configuration and authorize() |
 | index.html | Application UI, ready(), dashboard formatting and navigation |
 | data.js | Patient-scoped reads, request cache and terminology matching |
 | journey.js | In-memory glucose/bladder entries, charts and diary export |
-| sharing.js | Record selection, review, clinical document, encryption, upload and QR |
+| sharing.js | Record selection and presets, combined appointment document, encryption, upload and QR |
 | synthetic/ | Fictional data and separately invoked restoration script |
 | tests/logic.test.js | Node-based tests with mock SMART and DOM; verifies selection and encrypted snapshot |
 | tests/browser_test.py | Optional local browser smoke test using mocked external services |
@@ -210,7 +210,7 @@ Run `node tests/logic.test.js` and `python3 synthetic/seed.py` from a local clon
 
 Publish with GitHub Pages: deploy from main, /(root); retain .nojekyll. The deployed version must use the redirect URI corresponding to its actual host and path.
 
-**Verification status:** local logic and syntax checks passed and the dataset dry-run passed. The live restoration, full browser layout and authorization, actual JOSE/upload, independent recipient viewer, and PDF print output need live verification. No formal IPS or FHIR validator was run.
+**Verification status:** Local logic and syntax checks passed, including combined clinical/diary selection, patient references, review invalidation, and exact encrypted snapshot with a mock host. Both deterministic fixtures and the fresh-copy server transaction were verified on the live R4 sandbox on December 24. The previous clinical-only build was tested with the real recipient viewer; the new combined viewer flow still needs live verification. No formal IPS or FHIR validator was run.
 
 ## Limitations and future roadmap
 

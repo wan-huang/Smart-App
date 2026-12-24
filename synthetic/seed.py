@@ -23,47 +23,73 @@ def resources():
             raise ValueError("Refusing an unrecognized resource")
     return data
 
-def request(path, method="GET", body=None):
+def request(path, method="GET", body=None, condition=None):
     payload = json.dumps(body).encode() if body is not None else None
     headers = {"Accept": "application/fhir+json"}
     if payload:
-        headers.update({"Content-Type": "application/fhir+json", "If-None-Match": "*"})
+        headers.update({"Content-Type": "application/fhir+json", **(condition or {"If-None-Match": "*"})})
     try:
         with urlopen(Request(BASE + "/" + path, data=payload, headers=headers, method=method), timeout=30) as response:
             return json.load(response)
     except HTTPError as e:
+        if e.code == 410 and method == "GET":
+            return {"deleted": True}
         if e.code == 404 and method == "GET":
             return None
         raise
 
+def owned(r, expected):
+    return r and r.get("resourceType") == expected["resourceType"] and r.get("id") == expected["id"] and TAG in r.get("meta", {}).get("tag", [])
+
+def check(r):
+    path = r["resourceType"] + "/" + r["id"]
+    existing = request(path)
+    if existing is None:
+        return {"If-None-Match": "*"}
+    if existing.get("deleted"):
+        history = request(path + "/_history?_count=2")
+        entries = history.get("entry", [])
+        if len(entries) != 2 or entries[0].get("request", {}).get("method") != "DELETE" or not owned(entries[1].get("resource"), r):
+            raise RuntimeError("Deleted record ownership could not be verified: " + path)
+        version = entries[0].get("response", {}).get("etag")
+        if not version:
+            raise RuntimeError("No deletion version: " + path)
+        return {"If-Match": version}
+    if not owned(existing, r):
+        raise RuntimeError("Refusing to touch a record without the HealthLens ownership tag: " + path)
+    return None
+
 def seed(apply=False):
+    from concurrent.futures import ThreadPoolExecutor
     all_resources = resources()
     print("Target: " + BASE + " (public synthetic sandbox)")
     print("Mode: " + ("restore missing fictional records" if apply else "dry run; no network requests"))
-    missing = []
-    for r in all_resources:
+    if not apply:
+        for r in all_resources:
+            print("Would check/create:", r["resourceType"] + "/" + r["id"])
+        return
+    with ThreadPoolExecutor(max_workers=5) as executor:
+        conditions = list(executor.map(check, all_resources))
+    def restore(item):
+        r, condition = item
         path = r["resourceType"] + "/" + r["id"]
-        if not apply:
-            print("Would check/create:", path)
-            continue
-        existing = request(path)
-        if existing is not None:
-            if existing.get("resourceType") != r["resourceType"] or TAG not in existing.get("meta", {}).get("tag", []):
-                raise RuntimeError("Refusing to touch a record without the HealthLens ownership tag: " + path)
+        if condition is None:
             print("Already present, leaving unchanged:", path)
-        else:
-            missing.append(r)
-    for r in missing:
-        path = r["resourceType"] + "/" + r["id"]
-        # Recheck before each create; If-None-Match guards concurrency when supported.
-        if request(path) is not None:
-            raise RuntimeError("Record appeared during restoration; refusing to overwrite: " + path)
-        request(path, "PUT", r)
-        restored = request(path)
-        if not restored or TAG not in restored.get("meta", {}).get("tag", []):
+            return
+        if check(r) != condition:
+            raise RuntimeError("Record state changed; refusing to overwrite: " + path)
+        request(path, "PUT", r, condition)
+        if not owned(request(path), r):
             raise RuntimeError("Could not verify restored resource: " + path)
         print("Restored and verified:", path)
-    print("Done. Search for HealthLensDemo in the SMART patient login if the restore was applied.")
+    pairs = list(zip(all_resources, conditions))
+    # Patients must be restored before their dependent records.
+    for item in pairs:
+        if item[0]["resourceType"] == "Patient":
+            restore(item)
+    with ThreadPoolExecutor(max_workers=5) as executor:
+        list(executor.map(restore, [item for item in pairs if item[0]["resourceType"] != "Patient"]))
+    print("Done. Search for HealthLensDemo in the SMART patient login.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

@@ -98,7 +98,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--teal);flex:none}
 .mini{font-size:13px;padding:6px 10px}.danger-link{color:#8a1f1f}
 @media(max-width:640px){.welcome{grid-template-columns:1fr}.welcome-art{display:none}.journeys,.field-grid{grid-template-columns:1fr}nav button{font-size:14px}.trend-col{min-width:38px}}
 @media print{
-  body[data-print="summary"] #record>*:not(#patient-summary), body[data-print="journey"] #record>*:not(#health-journey),nav,header,#summary-content>p,#summary-content>.summary-section,#prepare-summary,#select-controls,#summary-status,#summary-controls,#summary-exports>.summary-actions,#bundle-details,.share-panel,#journey-controls,#journey-clinical,#journey-form,#journey-actions,#journey-status,.journey-choice,.remove-entry{display:none!important}
+  body[data-print="summary"] #record>*:not(#patient-summary), body[data-print="journey"] #record>*:not(#health-journey),nav,header,#summary-content>p,#summary-content>.summary-section,#preset-controls,#prepare-summary,#select-controls,#summary-status,#summary-controls,#summary-exports>.summary-actions,#bundle-details,.share-panel,#journey-controls,#journey-clinical,#journey-form,#journey-actions,#journey-status,.journey-choice,.remove-entry{display:none!important}
   body[data-print="summary"] #patient-summary .section-head,body[data-print="journey"] #health-journey .section-head{display:none!important}
   #selected-preview{border:0;padding:0;background:white}
 }
@@ -110,7 +110,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--teal);flex:none}
 <section class="card" id="signed-out" hidden>
 <h2>Making the time between appointments count.</h2>
 <p class="muted">Sign in as a synthetic patient to view your record from the SMART sandbox.</p>
-<div class="links"><a class="button" href="./launch.html">Sign in</a><a href="./health.html">Health check</a></div>
+<div class="links"><a class="button" href="./launch.html">Choose demo patient</a><a href="./health.html">Health check</a></div>
 </section>
 <p id="auth-loading" class="notice" role="status">Checking sign-in…</p>
 <p id="error" class="error" role="alert" hidden></p>
@@ -139,7 +139,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--teal);flex:none}
 <section class="card" id="health-journey" data-page="journey" hidden aria-labelledby="journey-heading">
 <div class="section-head"><h2 id="journey-heading">My health journey</h2><p class="muted">Record what happens between appointments. Choose a diary that fits your needs; this is not a diagnosis or treatment recommendation.</p></div>
 <div id="journey-controls"><div class="journeys">
-<button type="button" class="journey-choice glucose" data-journey="glucose" aria-pressed="true"><span class="emoji" aria-hidden="true">🤰</span><span>Pregnancy &amp; blood glucose<small>Record home glucose and meal timing</small></span></button>
+<button type="button" class="journey-choice glucose" data-journey="glucose" aria-pressed="true"><span id="glucose-icon" class="emoji" aria-hidden="true">🩸</span><span><span id="glucose-title">Home blood glucose</span><small>Record home glucose and meal timing</small></span></button>
 <button type="button" class="journey-choice bladder" data-journey="bladder" aria-pressed="false"><span class="emoji" aria-hidden="true">💧</span><span>Bladder health<small>Record bathroom visits and symptoms</small></span></button>
 </div><p class="notice">Fictional entries only. Your diary stays in this tab and is cleared when you sign out or reload. Export before leaving.</p></div>
 <div id="journey-clinical" class="result journey-source" aria-live="polite"></div>
@@ -154,20 +154,25 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--teal);flex:none}
 <h3 id="report-name" class="report-title"></h3><p id="report-identity" class="muted"></p><p class="muted">Patient-entered, unverified information. Not a clinical interpretation.</p>
 <div id="journey-chart"></div><div id="journey-list" class="table-wrap"></div>
 </div>
-<div id="journey-actions" class="summary-actions"><button id="journey-print" type="button" disabled>Print / Save diary PDF</button><button id="journey-fhir" type="button" disabled>Download diary FHIR JSON</button></div>
+<div id="journey-actions" class="summary-actions"><button id="journey-print" type="button" disabled>Print / Save diary PDF</button><button id="journey-fhir" type="button" disabled>Download diary FHIR JSON</button><button class="primary" data-open="summary" type="button">Prepare appointment summary</button></div>
 </section>
 
 <section class="card" id="patient-summary" data-page="summary" hidden aria-labelledby="summary-heading">
-<div class="section-head"><h2 id="summary-heading">My patient summary</h2><p class="muted">Choose individual clinical records, review the snapshot, then export or share it.</p></div>
-<div id="summary-controls" class="summary-actions"><button id="load-summary" class="primary" type="button">Load patient summary</button></div>
+<div class="section-head"><h2 id="summary-heading">My appointment summary</h2><p class="muted">Bring clinical records and your own diary entries together for your next visit. Choose, review, then export or share.</p></div>
+<div id="summary-controls" class="summary-actions"><button id="load-summary" class="primary" type="button">Load clinical records &amp; diary</button></div>
 <p id="summary-status" class="notice" role="status" hidden></p>
 <div id="summary-content" hidden>
-<p class="muted">Up to 20 recent matching records per section; no records are selected automatically. Missing records do not establish absence. Diary reports are exported separately.</p>
-<div class="summary-section" id="section-Condition"><h3>Health conditions<span class="count" id="count-Condition"></span></h3><ul id="list-Condition"></ul></div>
-<div class="summary-section" id="section-AllergyIntolerance"><h3>Allergies and intolerances<span class="count" id="count-AllergyIntolerance"></span></h3><ul id="list-AllergyIntolerance"></ul></div>
-<div class="summary-section" id="section-MedicationRequest"><h3>Medication prescriptions<span class="count" id="count-MedicationRequest"></span></h3><ul id="list-MedicationRequest"></ul></div>
-<div class="summary-section" id="section-Immunization"><h3>Immunizations<span class="count" id="count-Immunization"></span></h3><ul id="list-Immunization"></ul></div>
-<div class="summary-section" id="section-Observation"><h3>Diagnostic results and measurements<span class="count" id="count-Observation"></span></h3><ul id="list-Observation"></ul></div>
+<p class="muted">Choose individual records or apply a time-based starting selection. Up to 20 recent clinical records per section; missing records do not establish absence. Diary entries are patient-reported and unverified.</p>
+<div id="preset-controls" class="summary-actions"><label>Recent period <select id="preset-months"><option value="3">Past 3 months</option><option value="6">Past 6 months</option><option value="12">Past 12 months</option></select></label><button id="apply-preset" type="button">Select suggested records</button></div><p class="date">Suggests active conditions and prescriptions, recorded allergies, recent immunizations, vital signs, lab results and diary entries. Other observations remain unselected unless you choose them. You can change any selection before sharing.</p>
+<details class="summary-section" id="section-Condition" open><summary>Health conditions <span class="count" id="count-Condition"></span></summary><ul id="list-Condition"></ul></details>
+<details class="summary-section" id="section-AllergyIntolerance"><summary>Allergies and intolerances <span class="count" id="count-AllergyIntolerance"></span></summary><ul id="list-AllergyIntolerance"></ul></details>
+<details class="summary-section" id="section-MedicationRequest"><summary>Medication prescriptions <span class="count" id="count-MedicationRequest"></span></summary><ul id="list-MedicationRequest"></ul></details>
+<details class="summary-section" id="section-Immunization"><summary>Immunizations <span class="count" id="count-Immunization"></span></summary><ul id="list-Immunization"></ul></details>
+<details class="summary-section" id="section-VitalSigns" open><summary>Vital signs <span class="count" id="count-VitalSigns"></span></summary><ul id="list-VitalSigns"></ul></details>
+<details class="summary-section" id="section-Observation" open><summary>Laboratory results <span class="count" id="count-Observation"></span></summary><ul id="list-Observation"></ul></details>
+<details class="summary-section" id="section-OtherObservation"><summary>Other clinical observations <span class="count" id="count-OtherObservation"></span></summary><ul id="list-OtherObservation"></ul></details>
+<details class="summary-section" id="section-DiaryGlucose" open><summary>Patient-entered glucose diary <span class="count" id="count-DiaryGlucose"></span></summary><ul id="list-DiaryGlucose"></ul></details>
+<details class="summary-section" id="section-DiaryBladder" open><summary>Patient-entered bladder diary <span class="count" id="count-DiaryBladder"></span></summary><ul id="list-DiaryBladder"></ul></details>
 <div id="select-controls" class="summary-actions"><button class="primary" id="prepare-summary" type="button" disabled>Review selected information</button><button id="clear-selection" type="button">Clear selection</button><span id="selection-count" class="muted" aria-live="polite">0 selected</span></div>
 <div id="summary-exports" hidden>
 <div id="selected-preview" class="selected-preview"></div>
@@ -178,7 +183,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--teal);flex:none}
 <details id="bundle-details"><summary>Review exact FHIR document (including all fields of selected resources)</summary><pre id="bundle-preview"></pre></details>
 <div class="share-panel"><h3>Share via SMART Health Link</h3>
 <p class="muted">Educational demo only. The encrypted document will be uploaded to the public course demo host, api.vaxx.link. Anyone with the generated link can access it through a compatible viewer. Expiry, revocation and passcode controls are not implemented here.</p>
-<label for="share-consent"><input id="share-consent" type="checkbox"/> <span>I confirm this is fictional sandbox data and want to upload this selected document to the demo host.</span></label>
+<label for="share-consent"><input id="share-consent" type="checkbox"/> <span>I confirm this is fictional clinical and/or diary data and want to upload this selected document to the demo host.</span></label>
 <button id="create-link" class="primary" type="button" disabled>Create health link</button>
 <p id="share-status" role="status"></p>
 <div id="share-output" hidden>
@@ -193,9 +198,9 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--teal);flex:none}
 <footer>HealthLens is an educational prototype. Synthetic sandbox data only. Not for clinical decisions.</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-<script src="./data.js?v=20261223b"></script>
-<script src="./sharing.js?v=20261223b"></script>
-<script src="./journey.js?v=20261223b"></script>
+<script src="./data.js?v=20261224c"></script>
+<script src="./sharing.js?v=20261224c"></script>
+<script src="./journey.js?v=20261224c"></script>
 <script>
 "use strict";
 function hasCode(concept,code){
@@ -322,6 +327,8 @@ if(typeof FHIR==="undefined"){
 }else{
 FHIR.oauth2.ready().then(async client=>{
   try{
+    const expected=sessionStorage.getItem("healthlens-expected-patient");
+    if(!client.patient.id || (expected && client.patient.id!==expected))throw Error("No matching authorized patient context");
     dataSession=HealthLensData.create(client);
     const patient=await dataSession.patient();
     if(patient.id!==client.patient.id)throw new Error("Patient context mismatch");
@@ -336,7 +343,7 @@ FHIR.oauth2.ready().then(async client=>{
     dataSession?.clear();
     node("signed-out").hidden=false;
     node("error").hidden=false;
-    node("error").textContent="Unable to retrieve the patient record. Please sign in again.";
+    node("error").textContent="No matching patient record was authorized or retrieved. Return to the demo launcher and choose a patient; do not continue without a user.";
     node("auth-loading").hidden=true;
   }
 }).catch(error=>{

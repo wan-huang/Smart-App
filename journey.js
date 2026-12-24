@@ -100,7 +100,7 @@ const HealthLensJourney=(()=>{
       const td=node("td",null,row);td.className="remove-entry";
       const btn=node("button","Remove",td);btn.type="button";btn.className="mini danger-link";
       btn.setAttribute("aria-label","Remove entry from "+fmtTime(r.time));
-      btn.addEventListener("click",()=>{entries[mode]=entries[mode].filter(e=>e.id!==r.id);render();});
+      btn.addEventListener("click",()=>{if(sharingBusy())return;entries[mode]=entries[mode].filter(e=>e.id!==r.id);render();notifyChange();});
     });
   }
   function changeMode(next){
@@ -110,24 +110,24 @@ const HealthLensJourney=(()=>{
     buildFields();renderClinical();render();
   }
   function add(event){
-    event.preventDefault();if(!patient)return;
+    event.preventDefault();if(!patient||sharingBusy())return;
     const value=el("entry-value").value,time=new Date(el("entry-time").value);
     if(!Number.isFinite(time.getTime())|| (mode==="glucose"&&(!number(value)||Number(value)<=0))||(mode==="bladder"&&value!==""&&!number(value))){
       el("journey-status").textContent="Please enter a valid date/time and measurement.";return;
     }
     entries[mode].push({id:crypto.randomUUID(),time:time.toISOString(),value:value===""?null:Number(value),context:el("entry-context").value,leakage:mode==="bladder"?el("entry-leakage").value:undefined,note:el("journey-note").value.trim()});
     el("journey-status").textContent="Fictional entry added to this session.";
-    buildFields();render();
+    buildFields();render();notifyChange();
   }
   function loadExamples(){
-    if(!patient||entries[mode].length)return;
+    if(!patient||entries[mode].length||sharingBusy())return;
     const now=new Date();
     for(let i=0;i<7;i++){
       const d=new Date(now);d.setDate(now.getDate()-6+i);d.setHours(i%2?13:8,15,0,0);
       entries[mode].push({id:crypto.randomUUID(),time:d.toISOString(),value:mode==="glucose"?[5.2,6.8,5.0,7.1,5.3,6.6,5.4][i]:[180,230,150,210,190,260,null][i],context:mode==="glucose"?(i%2?"1 hour after meal":"Fasting"):["Mild","Moderate","Strong","Mild","None","Moderate","Not recorded"][i],leakage:mode==="bladder"?"No":undefined,note:"Fictional demonstration entry"});
     }
     el("journey-status").textContent="Loaded fictional examples for this diary. You can add or remove entries.";
-    render();
+    render();notifyChange();
   }
   function buildBundle(person,kind,rows,uuid=()=>crypto.randomUUID()){
     // Collection, not IPS: a Patient plus patient-reported Observation resources.
@@ -154,11 +154,33 @@ const HealthLensJourney=(()=>{
     const a=document.createElement("a");a.href=url;a.download="healthlens-"+mode+"-synthetic-diary.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function reset(){patient=null;entries={glucose:[],bladder:[]};clinical=[];["journey-list","journey-chart","report-identity","journey-status","journey-clinical"].forEach(id=>el(id).textContent="");}
-  function initialize(p){reset();patient=p;changeMode("glucose");}
+  function initialize(p){
+    reset();patient=p;
+    const demoTag=code=>p.meta?.tag?.some(t=>t.system==="https://wan-huang.github.io/Smart-App/synthetic"&&t.code===code);
+    const maple=p.id==="healthlens-wh-2026-maple"||demoTag("maple-demo-copy");
+    el("glucose-title").textContent=maple?"Pregnancy & blood glucose":"Home blood glucose";
+    el("glucose-icon").textContent=maple?"🤰":"🩸";
+    changeMode((p.id==="healthlens-wh-2026-river"||demoTag("river-demo-copy"))?"bladder":"glucose");
+  }
+  // Reuse the diary FHIR mapping, but point to the same authorized Patient
+  // in the combined document. The document builder rewrites these references.
+  function shareRows(){
+    if(!patient)return [];
+    return ["glucose","bladder"].map(kind=>{
+      const rows=buildBundle(patient,kind,entries[kind]).entry.slice(1).map(e=>e.resource);
+      for(const r of rows){
+        r.subject.reference="Patient/"+patient.id;
+        r.performer[0].reference="Patient/"+patient.id;
+      }
+      return {kind,rows};
+    });
+  }
+  function notifyChange(){HealthLensSharing.diaryChanged();}
+  function sharingBusy(){if(!HealthLensSharing.isBusy())return false;el("journey-status").textContent="Please wait until the summary operation finishes before editing the diary.";return true;}
   document.querySelectorAll("[data-journey]").forEach(b=>b.addEventListener("click",()=>{if(patient)changeMode(b.dataset.journey);}));
   el("journey-form").addEventListener("submit",add);
   el("journey-example").addEventListener("click",loadExamples);
   el("journey-print").addEventListener("click",()=>{if(patient&&entries[mode].length)HealthLensSharing.print("journey");});
   el("journey-fhir").addEventListener("click",exportFhir);
-  return {initialize,reset,showClinical,buildBundle};
+  return {initialize,reset,showClinical,buildBundle,shareRows};
 })();
