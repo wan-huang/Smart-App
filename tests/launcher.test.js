@@ -14,9 +14,11 @@ const document={getElementById:id=>elements.get(id),querySelectorAll:sel=>sel===
 const records=new Map(fixture.entry.map(e=>[e.resource.resourceType+"/"+e.resource.id,e.resource]));
 let posts=0,auth=[];
 const storage=new Map();
+const remembered=new Map();
+const copyKey="healthlens-demo-copy-v1:maple";
 let transaction;
 const response=(status,data)=>({status,ok:status>=200&&status<300,json:async()=>data});
-const sandbox={document,crypto,URLSearchParams,btoa,location:{pathname:"/Smart-App/launch.html",search:""},history:{replaceState(){}},sessionStorage:{clear:()=>storage.clear(),setItem:(k,v)=>storage.set(k,v)},FHIR:{oauth2:{authorize:async config=>{auth.push(config)}}},fetch:async(url,opts={})=>{
+const sandbox={document,crypto,URLSearchParams,btoa,location:{pathname:"/Smart-App/launch.html",search:""},history:{replaceState(){}},sessionStorage:{clear:()=>storage.clear(),setItem:(k,v)=>storage.set(k,v)},localStorage:{getItem:k=>remembered.get(k)??null,setItem:(k,v)=>remembered.set(k,v),removeItem:k=>remembered.delete(k)},FHIR:{oauth2:{authorize:async config=>{auth.push(config)}}},fetch:async(url,opts={})=>{
   if(url.startsWith("./synthetic/"))return response(200,fixture);
   if(url===base&&opts.method==="POST"){
     ++posts;transaction=JSON.parse(opts.body);
@@ -57,5 +59,37 @@ vm.runInContext(script,sandbox);
   assert(transaction.entry[0].resource.meta.tag.some(t=>t.code==="maple-demo-copy"));
   const opts=JSON.parse(Buffer.from(auth[1].iss.split("/sim/")[1].split("/")[0],"base64url").toString());
   assert.equal(opts[0],3);assert.equal(opts[1],"98765");
-  console.log("PASS: normal launch is read-only, explicit recovery confirmation, fresh transaction, patient reference resolution, new patient context and read scopes.");
+  const savedIds=JSON.parse(remembered.get(copyKey));
+  assert.equal(savedIds.length,fixture.entry.length);
+  assert.equal(savedIds[0],"98765");
+  assert.equal(remembered.size,1,"Persist only synthetic copy identifiers");
+  // Sign-out clears sessionStorage. Fixed fixtures are absent, fresh copy remains.
+  storage.clear();
+  for(const {resource:r} of fixture.entry)records.delete(r.resourceType+"/"+r.id);
+  await maple.handlers.click();
+  assert.equal(posts,1,"Verified copy must be reused without another write");
+  assert.equal(auth.length,3,"Reused copy still starts a new authorization");
+  assert.equal(storage.get("healthlens-expected-patient"),"98765");
+  assert.equal(elements.get("restore").hidden,true);
+  // A missing related resource invalidates the remembered copy safely.
+  const missing=fixture.entry[1].resource.resourceType+"/"+savedIds[1];
+  records.delete(missing);
+  storage.clear();
+  await maple.handlers.click();
+  assert.equal(auth.length,3,"Incomplete copy cannot launch");
+  assert.equal(posts,1,"Missing copy must not trigger a background write");
+  assert.equal(remembered.has(copyKey),false);
+  assert.equal(elements.get("restore").hidden,false);
+  // Incorrect references cannot be reused; fixed fixtures remain a fallback.
+  const wrong=JSON.parse(JSON.stringify(transaction.entry[1].resource));
+  wrong.id=savedIds[1];wrong.subject.reference="Patient/other-patient";
+  records.set(missing,wrong);
+  remembered.set(copyKey,JSON.stringify(savedIds));
+  for(const {resource:r} of fixture.entry)records.set(r.resourceType+"/"+r.id,r);
+  await maple.handlers.click();
+  assert.equal(auth.length,4);
+  assert.equal(storage.get("healthlens-expected-patient"),fixture.entry[0].resource.id);
+  assert.equal(posts,1);
+  assert.equal(remembered.has(copyKey),false);
+  console.log("PASS: normal launch is read-only, explicit recovery, fresh transaction, remembered copy survives sign-out, missing or mislinked copy falls back safely, and SMART read scopes.");
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -23,7 +23,7 @@
     <button data-recovery="maple" type="button">Prepare fresh Maple copy</button>
     <button data-recovery="river" type="button">Prepare fresh River copy</button>
   </details>
-  <p class="small">If the shared sandbox is reset or the original patient cannot be authorized, this option creates a fresh copy of the selected fictional scenario in one FHIR transaction. No existing records are changed. The fixed demo IDs can also be restored with the separate Python script. This separate demo setup step does not use a SMART access token and is not part of HealthLens's read-only clinical workflow.</p>
+  <p class="small">If the shared sandbox is reset or the original patient cannot be authorized, this option creates a fresh copy of the selected fictional scenario in one FHIR transaction. No existing records are changed. HealthLens remembers only the new fictional resource IDs in this browser and rechecks them on later launches. The fixed demo IDs can also be restored with the separate Python script. This separate demo setup step does not use a SMART access token and is not part of HealthLens's read-only clinical workflow.</p>
   <p><button id="general" type="button">Use another synthetic patient</button></p>
   <p class="small">At the SMART login screen, choose the patient and approve access. Do not continue without a user.</p>
 </main>
@@ -59,6 +59,32 @@ async function fixtures(kind){
     rows.some(r=>!r.id.startsWith(prefix+kind)||!["Patient","Condition","Observation"].includes(r.resourceType)||!owned(r,r)))throw Error("Unexpected demo fixture");
   return rows;
 }
+// Remember only IDs of our synthetic copies, separate from OAuth and diary state.
+const copyKey=kind=>"healthlens-demo-copy-v1:"+kind;
+function rememberedCopy(kind){
+  try{return JSON.parse(localStorage.getItem(copyKey(kind)));}catch{return null;}
+}
+function rememberCopy(kind,ids){
+  try{localStorage.setItem(copyKey(kind),JSON.stringify(ids));}catch{/* Browser storage may be disabled. */}
+}
+function forgetCopy(kind){
+  try{localStorage.removeItem(copyKey(kind));}catch{/* No persistent storage available. */}
+}
+async function verifyCopy(rows,kind,ids){
+  if(!Array.isArray(ids)||ids.length!==rows.length||
+    ids.some(id=>typeof id!=="string"||!/^[A-Za-z0-9.-]{1,64}$/.test(id))||
+    new Set(rows.map((r,i)=>r.resourceType+"/"+ids[i])).size!==rows.length)return false;
+  const verified=await Promise.all(rows.map(async(r,i)=>{
+    const response=await get(base+"/"+r.resourceType+"/"+ids[i]);
+    if(response.status===404||response.status===410)return false;
+    if(!response.ok)throw Error("Could not verify fictional copy");
+    const saved=await response.json();
+    if(!owned(saved,{resourceType:r.resourceType,id:ids[i]}))return false;
+    return i===0?saved.meta.tag.some(t=>t.system===tagSystem&&t.code===kind+"-demo-copy"):
+      (saved.subject?.reference||saved.patient?.reference)==="Patient/"+ids[0];
+  }));
+  return verified.every(Boolean);
+}
 async function launch(id="",kind=""){
   // SMART Health IT simulator's patient-standalone launch type is 3.
   // A nonempty patient ID restricts its picker, never bypasses authorization.
@@ -84,6 +110,15 @@ async function choose(kind){
   status.textContent="Checking "+kind+"’s fictional records…";
   try{
     const rows=await fixtures(kind);
+    const ids=rememberedCopy(kind);
+    if(ids!==null){
+      status.textContent="Checking your previously created "+kind+" fictional copy…";
+      if(await verifyCopy(rows,kind,ids)){
+        await launch(ids[0],kind);
+        return;
+      }
+      forgetCopy(kind);
+    }
     const conditions=await Promise.all(rows.map(check));
     if(conditions.some(Boolean)){
       pending={rows,kind};
@@ -121,13 +156,8 @@ restore.addEventListener("click",async()=>{
       if(!match||match[1]!==rows[i].resourceType||!e.response.status.startsWith("201"))throw Error("Unverified create response");
       return match[2];
     });
-    await Promise.all(rows.map(async(r,i)=>{
-      const response=await get(base+"/"+r.resourceType+"/"+ids[i]);
-      if(!response.ok)throw Error("Could not verify new record");
-      const saved=await response.json();
-      if(!owned(saved,{resourceType:r.resourceType,id:ids[i]})||
-        (i>0&&(saved.subject?.reference||saved.patient?.reference)!=="Patient/"+ids[0]))throw Error("Unexpected restored reference");
-    }));
+    if(!await verifyCopy(rows,kind,ids))throw Error("Could not verify new fictional copy");
+    rememberCopy(kind,ids);
     pending=null;restore.hidden=true;
     await launch(ids[0],kind);
   }catch(e){pending=null;restore.hidden=true;status.textContent="Could not confirm the fresh demo copy. Choose another synthetic patient or use the Python setup in the README. Do not repeatedly retry an uncertain transaction.";}

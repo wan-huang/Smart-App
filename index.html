@@ -110,7 +110,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--teal);flex:none}
 <section class="card" id="signed-out" hidden>
 <h2>Making the time between appointments count.</h2>
 <p class="muted">Sign in as a synthetic patient to view your record from the SMART sandbox.</p>
-<div class="links"><a class="button" href="./launch.html?v=20261224d">Choose demo patient</a><a id="recover-patient" href="./launch.html?v=20261224d" hidden>Prepare fresh demo copy</a><a href="./health.html">Health check</a></div>
+<div class="links"><a class="button" href="./launch.html?v=20261225a">Choose demo patient</a><a id="recover-patient" href="./launch.html?v=20261225a" hidden>Prepare fresh demo copy</a><a href="./health.html">Health check</a></div>
 </section>
 <p id="auth-loading" class="notice" role="status">Checking sign-in…</p>
 <p id="error" class="error" role="alert" hidden></p>
@@ -339,7 +339,7 @@ function showLaunchError(message){
     expected==="healthlens-wh-2026-maple"?"maple":
     expected==="healthlens-wh-2026-river"?"river":null;
   if(scenario){
-    node("recover-patient").href="./launch.html?v=20261224d&recover="+scenario;
+    node("recover-patient").href="./launch.html?v=20261225a&recover="+scenario;
     node("recover-patient").hidden=false;
   }
 }

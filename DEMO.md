@@ -4,7 +4,7 @@ Target: 7:35, 10-minute hard maximum. Use Maple as the main scenario; River is a
 
 ## Before recording
 
-- [ ] Start from https://wan-huang.github.io/Smart-App/launch.html in a fresh browser tab. If you see the old page, reload without cache. Launch Maple. If missing or sign-in fails, open the recovery options, prepare a fresh Maple copy, confirm creation and launch. Verify the new assigned patient context via the normal SMART approval flow.
+- [ ] Start from https://wan-huang.github.io/Smart-App/launch.html in a fresh browser tab. If you see the old page, reload without cache. Launch Maple. If missing or sign-in fails, open the recovery options, prepare a fresh Maple copy, confirm creation and launch. Verify the new assigned patient context via the normal SMART approval flow. After sign-out, choose Launch Maple again to confirm the remembered synthetic copy is reused (no new transaction when its records still exist).
 - [ ] Confirm only Maple is selectable in the SMART login; choose Login and Approve.
 - [ ] Confirm identity, height, blood pressure, HDL and LDL, and clinical glucose results. Test a missing-data example with River (HDL is deliberately missing).
 - [ ] In Maple's glucose diary, load seven example entries and add one fictional reading with a meal context.
@@ -27,7 +27,7 @@ Target: 7:35, 10-minute hard maximum. Use Maple as the main scenario; River is a
 
 ### Suggested explanation for the setup (20–30 seconds)
 
-“I created two fictional FHIR datasets, each with a Patient and related clinical resources. Because the shared sandbox can reset, HealthLens checks the fixture records before starting SMART. If they are missing or sign-in fails, I can explicitly create a fresh synthetic copy with a FHIR transaction. The server assigns IDs and resolves the patient references. Alternatively, the Python script restores our fixed IDs. This is only test-data setup; the clinical app itself still requires SMART authorization and reads the authenticated patient's data.”
+“I created two fictional FHIR datasets, each with a Patient and related clinical resources. Because the shared sandbox can reset, HealthLens checks the fixture records before starting SMART. If they are missing or sign-in fails, I can explicitly create a fresh synthetic copy with a FHIR transaction. The server assigns IDs and resolves the patient references. The browser remembers only those fictional IDs and rechecks them on the next launch. Alternatively, the Python script restores our fixed IDs. This is only test-data setup; the clinical app itself still requires SMART authorization and reads the authenticated patient's data.”
 
 Show only the fixture and launcher recovery logic briefly, then prioritize the required authorize() / ready() walkthrough.
 
