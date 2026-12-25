@@ -2,11 +2,13 @@
 
 *Making the time between appointments count.*
 
-HealthLens is a patient-facing SMART on FHIR educational app that bridges clinical records and day-to-day patient participation. Patients can view recorded measurements, track fictional home glucose or bladder diary entries, and prepare a reviewed, portable appointment summary that combines clinical and patient-entered information.
+HealthLens is a patient-facing SMART on FHIR educational app designed to help patients actively manage their health concerns between appointments. It brings clinical records and personal health diaries together so patients can track measurements, symptoms and everyday experiences, build a clearer picture of their health, and prepare for more informed conversations with their care providers.
 
-**[Launch HealthLens](https://wan-huang.github.io/Smart-App/launch.html)** · **[Home](https://wan-huang.github.io/Smart-App/)** · **[Repository](https://github.com/wan-huang/Smart-App)**
+Patients can review and choose what to share in a portable appointment summary, combining clinical records with their own observations. Pregnancy-related glucose monitoring and bladder health are two example journeys that demonstrate this broader approach.
 
-**Synthetic data only.** This app is not for clinical use or treatment decisions.
+**[Launch HealthLens](https://wan-huang.github.io/Smart-App/launch.html)** · [Source repository](https://github.com/wan-huang/Smart-App)
+
+**Educational prototype — synthetic data only.** Do not enter real patient information. This app is not for clinical use or treatment decisions.
 
 ## Quick start
 
@@ -18,7 +20,7 @@ HealthLens is a patient-facing SMART on FHIR educational app that bridges clinic
 | Additional settings | None; public configuration is in launch.html |
 | Expected outcome | Patient identity, recent measurements, and navigation for Overview, My health journey, and Share my record |
 
-1. Open the starting URL and choose **Launch Maple** (recommended). HealthLens checks its fictional R4 records; if the public sandbox was reset, choose **Create fresh fictional copy & launch**. The separate setup creates tagged synthetic copies only; then the SMART patient picker displays Maple. Select Maple, sign in and click **Approve**. Do not continue without a user. 
+1. Click **Launch HealthLens** above and choose **Launch Maple** (recommended). HealthLens checks its fictional R4 records; if the public sandbox was reset, choose **Create fresh fictional copy & launch**. The separate setup creates tagged synthetic copies only; then the SMART patient picker displays Maple. Select Maple, sign in and click **Approve**. Do not continue without a user. 
 2. HealthLens opens **Overview**. Confirm Maple's name, blood pressure, height, HDL and LDL. 
 3. Open **My health journey → Pregnancy & blood glucose**. Click **Load fictional example entries**, add one fictional home reading and meal timing, and observe the chart and table. Patient-entered data is not the same as clinical lab data. River is the separate bladder-health scenario; both diaries remain available by choice.
 4. Click **Prepare appointment summary → Load clinical records & diary**. Select **Past 3 months → Select suggested records**, then adjust the checked records (e.g., condition, lab glucose and several diary entries). Alternatively select each manually; nothing is checked by default.
@@ -67,7 +69,7 @@ On December 24, after a report of an unsuccessful Maple launch, all original 15 
 
 ## Requirement 1 — Working app and clear purpose
 
-**Users:** patients preparing for their next appointment, including those keeping a glucose or bladder diary.
+**Users:** patients who want to track health concerns between visits and prepare for their next appointment. The glucose and bladder diaries demonstrate how this approach can support different care journeys.
 
 **Problem:** patients may have to recall details of measurements, symptoms and health events that happened between visits, and may repeatedly enter information already recorded by providers.
 
@@ -147,12 +149,12 @@ sequenceDiagram
     A-->>I: Redirect with authorization code and state
     I->>A: ready(): check state and exchange code (PKCE verifier if used)
     A-->>I: Access token, patient context and granted scope
-    I->>D: create(client); retrieve patient and coded observations
+    I->>D: Create session cache and retrieve patient and coded observations
     D->>F: Patient read and patient-scoped GET searches with access token
     F-->>D: FHIR resources / search Bundles
     D-->>I: Filtered rows and retrieval time
     I-->>P: Display identity and measurements
-    P->>I: Open patient summary
+    P->>I: Open appointment summary
     I->>D: Get additional clinical resource types
     D->>F: Authorized GET for uncached requests
     F-->>D: Resources
@@ -228,7 +230,7 @@ Run `node tests/launcher.test.js`, `node tests/logic.test.js` and `python3 synth
 
 Publish with GitHub Pages: deploy from main, /(root); retain .nojekyll. The deployed version must use the redirect URI corresponding to its actual host and path.
 
-**Verification status:** Local logic and syntax checks passed, including combined clinical/diary selection, patient references, review invalidation, and exact encrypted snapshot with a mock host. Both deterministic fixtures and the fresh-copy server transaction were verified on the live R4 sandbox on December 24. On December 24 the deployed build was tested end to end: the Maple-only SMART picker, read-only approval, patient identity, four overview measurements, seven sample diary entries, three-month suggested selection, reviewed appointment document, real encrypted SHL upload and QR generation, and recipient viewer displaying the clinical condition, vital signs, laboratory results and seven separately labeled patient-entered home glucose records with meal timing. On December 25, the project author confirmed the combined Maple summary and its independent viewer rendering. The launcher regression tests also verify that an existing fresh copy can be reused after sign-out without a second transaction, while missing or incorrectly linked copies fall back safely. The deployed December 25 build was also tested in a live browser: created one new Maple copy, completed SMART sign-in and retrieval, signed out, then selected Launch Maple and confirmed a second successful authorization and retrieval using the same server-assigned patient ID. No additional copy was created. The local Playwright smoke test could not be rerun in the current environment because Chromium was unavailable; the real browser flow above was verified instead. PDF export and River's complete live UI flow should be checked during the final rehearsal. No formal IPS or FHIR validator was run.
+**Verification status:** Local logic and syntax checks passed, including combined clinical/diary selection, patient references, review invalidation, and exact encrypted snapshot with a mock host. Both deterministic fixtures and the fresh-copy server transaction were verified on the live R4 sandbox on December 24. On December 24 the deployed build was tested end to end: the Maple-only SMART picker, read-only approval, patient identity, four overview measurements, seven sample diary entries, three-month suggested selection, reviewed appointment document, real encrypted SHL upload and QR generation, and recipient viewer displaying the clinical condition, vital signs, laboratory results and seven separately labeled patient-entered home glucose records with meal timing. On December 25, the project author confirmed the combined Maple summary and its independent viewer rendering, successful repeat launch, and PDF and FHIR JSON exports from the diary. The launcher regression tests also verify that an existing fresh copy can be reused after sign-out without a second transaction, while missing or incorrectly linked copies fall back safely. The deployed December 25 build was also tested in a live browser: created one new Maple copy, completed SMART sign-in and retrieval, signed out, then selected Launch Maple and confirmed a second successful authorization and retrieval using the same server-assigned patient ID. No additional copy was created. The local Playwright smoke test could not be rerun in the current environment because Chromium was unavailable; the real browser flow above was verified instead. The author also tested River's diary selection and SHL generation on December 24. During rehearsal, verify the combined summary exports and recipient rendering for any scenario to be demonstrated. No formal IPS or FHIR validator was run.
 
 ## Limitations and future roadmap
 
